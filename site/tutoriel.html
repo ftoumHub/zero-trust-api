@@ -19,29 +19,38 @@
 <main>
 <h1>Construire une application zero&#8209;trust avec Spring Boot et Vue</h1>
 <p class="lead">Une application de gestion de documents où être sur le bon réseau ne donne aucun droit. Chaque requête prouve quelle application appelle, pour quel utilisateur, puis l'accès est décidé document par document.</p>
-<p>Vous allez lancer l'ensemble sur votre machine, suivre une requête à travers le code, puis essayer de contourner les contrôles. Il faut Docker avec Compose, OpenSSL et environ 4 Go de mémoire libre. Les étapes 1 à 3 suffisent pour voir l'application tourner.</p>
+<p>Vous allez lancer l'ensemble sur votre machine, suivre une requête à travers le code, puis essayer de contourner les contrôles. Il faut Docker avec Compose, OpenSSL et environ 4 Go de mémoire libre. Les étapes 1 à 4 suffisent pour voir l'application tourner.</p>
 
 <section id="pourquoi">
 <h2>Comprendre l'objectif</h2>
 <p>Le modèle classique protège le périmètre : une fois à l'intérieur, on est cru sur parole. Il suffit alors d'une machine compromise ou d'un jeton volé pour tout atteindre. Le zero-trust part de l'hypothèse inverse.</p>
 {{diagram motivation | Les deux menaces conduisent à un objectif, porté par trois principes. Chaque exigence du bas correspond à du code que vous verrez plus loin.}}
 <h3>Lire les diagrammes</h3>
-<p>Les schémas suivent la notation ArchiMate 3.2. La couleur indique la couche : violet pour la motivation, jaune pour le métier, bleu pour les applications, vert pour la technologie, rose pour la migration. L'icône en haut à droite précise le type d'élément, et chaque schéma porte la légende de ses relations. Cliquez dessus pour l'agrandir.</p>
+<p>Les schémas suivent la notation ArchiMate 3.2. La couleur indique la couche : violet pour la motivation, jaune pour le métier, bleu pour les applications, vert pour la technologie, rose pour la migration. L'icône en haut à droite précise le type d'élément. Le logo à gauche, un ajout à la notation, indique le produit utilisé. Enfin, chaque schéma porte la légende de ses relations. Cliquez dessus pour l'agrandir.</p>
 </section>
 
 <section id="ensemble">
 <h2>Voir le système dans son ensemble</h2>
 <p>Le métier est volontairement simple, pour laisser la place à la sécurité. Des personnes créent et lisent des documents classés <em>public</em>, <em>interne</em> ou <em>confidentiel</em>.</p>
+{{diagram overview | Vue simplifiée. Toute demande entre par HAProxy, et l'API décide en dernier. Les étapes suivantes détaillent chaque liaison.}}
+<h3>Du métier à l'infrastructure</h3>
+<p>Le même système, rangé cette fois par couches :</p>
 {{diagram layers | De haut en bas : ce que font les utilisateurs, les services qu'ils utilisent, les applications qui les rendent, puis ce qui les héberge.}}
+</section>
+
+<section id="briques">
+<h2>Connaître chaque brique</h2>
+<p>Chaque logiciel répond à une question différente. Aucun ne suffit seul, et c'est voulu : si l'un se trompe, le suivant vérifie encore.</p>
 <div class="table"><table>
-<tr><th>Composant</th><th>Rôle</th></tr>
-<tr><td><code>proxy</code></td><td>HAProxy, seule entrée : aiguille, filtre et limite le débit</td></tr>
-<tr><td><code>web</code></td><td>Sert l'application Vue et garde les jetons côté serveur</td></tr>
-<tr><td><code>api</code></td><td>Vérifie chaque requête et décide de chaque accès</td></tr>
-<tr><td><code>keycloak</code></td><td>Connecte les utilisateurs et émet les jetons</td></tr>
-<tr><td><code>postgres</code></td><td>Stocke les documents</td></tr>
-<tr><td><code>vault</code></td><td>Délivre les certificats, renouvelés par un agent par service</td></tr>
+<tr><th>Question</th><th>Brique qui y répond</th></tr>
+<tr><td>Cette connexion peut-elle entrer, et à quel rythme ?</td><td>HAProxy</td></tr>
+<tr><td>Qui est cette personne ?</td><td>Keycloak</td></tr>
+<tr><td>Quelle est cette application ?</td><td>Vault, qui délivre les certificats</td></tr>
+<tr><td>A-t-elle le droit de lire ce document ?</td><td>L'API, avec Spring Boot</td></tr>
+<tr><td>Où sont les documents ?</td><td>PostgreSQL</td></tr>
 </table></div>
+<p>Vous pouvez passer directement à l'étape suivante et revenir à ces fiches au besoin.</p>
+{{bricks}}
 </section>
 
 <section id="lancer">

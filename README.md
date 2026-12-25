@@ -5,6 +5,7 @@ Gestion de documents : API REST (Spring Boot 4.2, Java 21) et application web (V
 **Tutoriel étape par étape, avec diagrammes ArchiMate : <https://ftoumhub.github.io/zero-trust-api/>**
 
 **Pour démarrer et découvrir l'application, suivre le guide illustré : [docs/LAB.md](docs/LAB.md).**
+Pour comprendre à quoi sert chaque logiciel : [docs/BRIQUES.md](docs/BRIQUES.md).
 Vue d'ensemble en une page : [docs/SYNTHESE.md](docs/SYNTHESE.md). Entretien et sauvegardes : [docs/MAINTENANCE.md](docs/MAINTENANCE.md).
 
 ```bash

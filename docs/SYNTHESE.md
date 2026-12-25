@@ -23,6 +23,8 @@ car l'autorité de certification est locale.
 
 ## Architecture
 
+Le rôle et les capacités de chaque logiciel sont détaillés dans [BRIQUES.md](BRIQUES.md).
+
 | Service | Rôle |
 |---|---|
 | `proxy` | HAProxy, seule entrée : aiguille selon le nom demandé, filtre et limite le débit |

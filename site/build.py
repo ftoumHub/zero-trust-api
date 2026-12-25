@@ -17,6 +17,7 @@ shutil.rmtree(DIST, ignore_errors=True)
 for name, view in VIEWS.items():
     (DIST / "diagrams" / f"{name}.svg").write_text(view().svg(), encoding="utf-8")
 shutil.copytree(ROOT / "docs" / "images", DIST / "images")
+shutil.copytree(ROOT / "docs" / "logos", DIST / "logos")
 shutil.copy(SITE / "style.css", DIST)
 (DIST / ".nojekyll").touch()
 
@@ -52,9 +53,36 @@ def shot(match):
             f'alt="{escape(caption, quote=True)}"></a><figcaption>{caption}</figcaption></figure>')
 
 
+def bricks():
+    """Fiches de docs/BRIQUES.md : même texte dans le dépôt et sur le site."""
+    def inline(text):
+        text = escape(text, quote=False)
+        text = re.sub(r"`(.+?)`", r"<code>\1</code>", text)
+        text = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", text)
+        return re.sub(r"\[(.+?)\]\((.+?)\)", lambda m: f'<a href="{m[2] if "://" in m[2] else REPO + "/blob/main/docs/" + m[2]}">{m[1]}</a>', text)
+
+    source = (ROOT / "docs" / "BRIQUES.md").read_text(encoding="utf-8")
+    cards, note = source[source.index("\n## "):].split("\n---\n")
+    out = []
+    for card in cards.split("\n## ")[1:]:
+        title, body = card.split("\n", 1)
+        image = re.search(r'<img src="(logos/.+?)"', body)
+        body = re.sub(r"<img .+?>", "", body)
+        icon = f'<img src="{image[1]}" width="28" height="28" alt="">' if image else ""
+        out.append(f'<h3 class="brick">{icon}{inline(title)}</h3>')
+        for block in re.split(r"\n\s*\n", body.strip()):
+            lines = block.strip().split("\n")
+            if lines[0].startswith("- "):
+                out.append("<ul>" + "".join(f"<li>{inline(l[2:])}</li>" for l in lines) + "</ul>")
+            else:
+                out.append(f"<p>{inline(' '.join(lines))}</p>")
+    return "\n".join(out) + f'\n<p class="note">{inline(" ".join(note.split()))}</p>'
+
+
 html = (SITE / "tutoriel.html").read_text(encoding="utf-8")
 for tag, render in (("code", code), ("diagram", diagram), ("shot", shot)):
     html = re.sub(r"\{\{" + tag + r" (.+?)\}\}", render, html)
+html = html.replace("{{bricks}}", bricks())
 steps = re.findall(r'<section id="([^"]+)">\s*<h2>(.+?)</h2>', html)
 html = html.replace("{{nav}}", "\n".join(f'<li><a href="#{i}">{t}</a></li>' for i, t in steps)).replace("{{repo}}", REPO)
 if "{{" in html:

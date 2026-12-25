@@ -1,5 +1,7 @@
 """Petit moteur de rendu SVG pour des vues ArchiMate 3.2 (éléments, icônes, relations)."""
+import re
 from html import escape
+from pathlib import Path
 
 INK = "#1b2624"
 FILL = {"motivation": "#ddd6f3", "business": "#fff6b0", "application": "#bdeaf2", "technology": "#cbe8bd", "migration": "#ffe0de"}
@@ -64,6 +66,15 @@ MARKERS = f"""<defs>
 </defs>"""
 
 
+LOGOS = Path(__file__).parent.parent / "docs" / "logos"
+
+
+def logo(slug, x, y, size=22):
+    """Logo du produit, en complément du symbole ArchiMate qui donne le type de l'élément."""
+    path = re.search(r"<path .*?/>", (LOGOS / f"{slug}.svg").read_text(encoding="utf-8")).group()
+    return f'<g transform="translate({x:g} {y:g}) scale({size / 24:g})">{path}</g>'
+
+
 def wrap(text, width, size=14):
     lines, line = [], ""
     for word in text.split():
@@ -81,8 +92,8 @@ class View:
         self.w, self.h, self.title = width, height, title
         self.boxes, self.under, self.over, self.used = {}, [], [], []
 
-    def add(self, key, kind, name, x, y, w=170, h=64, group=False):
-        """Élément ; group=True place le nom en haut pour qu'il puisse en contenir d'autres."""
+    def add(self, key, kind, name, x, y, w=170, h=64, group=False, logos=()):
+        """Élément ; logos : produits qui le réalisent ; group=True place le nom en haut pour qu'il puisse en contenir d'autres."""
         self.boxes[key] = (x, y, w, h)
         layer = LAYER[kind]
         rounded = kind in ("business-process", "application-service", "application-function", "technology-service", "work-package")
@@ -93,10 +104,12 @@ class View:
             shape = f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{10 if rounded else 0}"'
         opacity = ' fill-opacity=".45"' if group else ""
         out = [f'{shape} fill="{FILL[layer]}"{opacity} stroke="{INK}"/>', icon(kind, x + w - 23, y + 7)]
-        lines = wrap(name, w - (60 if group else 34))
+        shift = 28 * len(logos)
+        lines = wrap(name, w - shift - (60 if group else 34))
+        out += [logo(slug, x + 10 + 28 * i, y + 5 if group else y + h / 2 - 11) for i, slug in enumerate(logos)]
         top = y + 20 if group else y + h / 2 - (len(lines) - 1) * 9 + 5
         for i, line in enumerate(lines):
-            cx = x + 12 if group else x + (w - 14) / 2
+            cx = x + 12 + shift if group else x + (w - 14 + shift) / 2
             anchor = "start" if group else "middle"
             out.append(f'<text x="{cx}" y="{top + i * 18}" text-anchor="{anchor}"{" font-weight=\"600\"" if group else ""}>{escape(line)}</text>')
         self.under.append("\n".join(out))
