@@ -115,9 +115,6 @@ cd zero-trust-api
 <tr><td>alice, bob</td><td><code>redacteur</code></td><td><code>documents:read documents:write</code></td><td>oui</td></tr>
 <tr><td>diane</td><td>aucun</td><td><code>documents:read</code></td><td>403</td></tr>
 </table></div>
-<h3>Côté API</h3>
-<p>L'API n'a pas changé d'une ligne. Elle ignore jusqu'à l'existence du rôle et vérifie seulement le scope, dans le jeton et pour l'application :</p>
-{{code src/main/java/com/example/zerotrust/security/SecurityConfig.java | private static AuthorizationManager<RequestAuthorizationContext> scope | allOf(user, workload)}}
 <h3>Prise d'effet</h3>
 <ul>
 <li><strong>Rôle retiré</strong> : au renouvellement du jeton, soit cinq minutes au plus, sans déconnexion.</li>
@@ -131,7 +128,7 @@ cd zero-trust-api
 <tr><td>Scope</td><td>Que permet ce jeton ?</td><td><code>documents:write</code></td></tr>
 <tr><td>Attribut</td><td>Quelle donnée sert à juger un document précis ?</td><td><code>clearance</code>, <code>department</code></td></tr>
 </table></div>
-<p>Avoir le rôle ne donne pas tous les documents : il faut encore passer l'étape suivante.</p>
+<p>Avoir le rôle ne donne pas tous les documents : il faut encore passer l'étape suivante. La page <a href="#code">Suivre le rôle dans le code</a> montre les deux ensemble.</p>
 </section>
 
 <section id="decision" data-tab="Les contrôles">
@@ -149,6 +146,46 @@ cd zero-trust-api
 <tr><td>Modifier ou supprimer</td><td>oui</td><td>non</td><td>non</td></tr>
 </table></div>
 <p>Quand la lecture est interdite, l'API répond 404 et non 403 : répondre « interdit » révélerait que le document existe.</p>
+</section>
+
+<section id="code" data-tab="Le trajet">
+<h2>Suivre le rôle dans le code</h2>
+<p>Le rôle décide si une personne peut <strong>écrire</strong> : créer, modifier, supprimer. Il ne change rien à ce qu'elle peut <strong>lire</strong>.</p>
+<p>Cherchez <code>redacteur</code> dans le code Java ou Vue : il n'y est pas. Keycloak le traduit en scope, <a href="#role">comme on l'a vu</a>, et l'API ne connaît que ce scope.</p>
+<div class="table"><table>
+<tr><th>Étape</th><th>Ce qui est regardé</th><th>Où</th><th>En cas de refus</th></tr>
+<tr><td>1. Émettre le jeton</td><td>Le rôle</td><td>Keycloak, <code>realm.json</code></td><td>Jeton sans <code>documents:write</code></td></tr>
+<tr><td>2. Autoriser la requête</td><td>Le scope</td><td><code>SecurityConfig</code></td><td>403</td></tr>
+<tr><td>3. Décider pour ce document</td><td>Habilitation, département, propriétaire</td><td><code>DocumentPolicy</code></td><td>404 en lecture, 403 en écriture</td></tr>
+<tr><td>4. Afficher les boutons</td><td>Le scope, encore</td><td><code>BffController</code>, <code>App.vue</code></td><td>Bouton masqué</td></tr>
+</table></div>
+<h3>Le scope ouvre la porte</h3>
+<p>Un <code>GET</code> demande le droit de lire. Toute autre méthode demande celui d'écrire. Sans le rôle, la requête s'arrête ici : <code>DocumentService</code> n'est même pas appelé.</p>
+{{code src/main/java/com/example/zerotrust/security/SecurityConfig.java | requestMatchers(HttpMethod.GET, "/api/documents/**") | anyRequest().denyAll()}}
+<p>Le scope doit figurer dans le jeton de la personne <strong>et</strong> dans la liste blanche de l'application. Même avec le rôle, alice ne peut donc pas écrire en passant par <code>reporting</code>.</p>
+{{code src/main/java/com/example/zerotrust/security/SecurityConfig.java | private static AuthorizationManager<RequestAuthorizationContext> scope | allOf(user, workload)}}
+<h3>La règle ignore le rôle</h3>
+<p>Pour décider document par document, l'API lit trois informations dans le jeton. Le rôle n'en fait pas partie :</p>
+{{code src/main/java/com/example/zerotrust/document/Subject.java | public record Subject | clearance(jwt.getClaimAsString}}
+<p><a href="#la-regle">La règle</a> les compare ensuite au document. Pour écrire, il faut en être propriétaire :</p>
+{{code src/main/java/com/example/zerotrust/document/DocumentPolicy.java | case CREATE, UPDATE, DELETE | case CREATE, UPDATE, DELETE}}
+<p>Le rôle est donc nécessaire, mais pas suffisant. Bob est <code>redacteur</code>, et pourtant il ne peut ni modifier le document d'alice, ni créer un document confidentiel.</p>
+<h3>L'interface suit</h3>
+<p>Le serveur <code>web</code> lit le même scope et le transmet à la page sous la forme d'un simple oui ou non :</p>
+{{code web/src/main/java/com/example/web/BffController.java | client.getAccessToken().getScopes() | client.getAccessToken().getScopes()}}
+<p>Vue masque alors les boutons d'écriture :</p>
+{{code web/frontend/src/App.vue | v-if="user.canWrite" | v-if="user.canWrite"}}
+<p>C'est du confort, pas une protection. Une requête envoyée à la main serait refusée par l'API.</p>
+<h3>Qui obtient quoi</h3>
+<p>Prenons un document confidentiel d'alice :</p>
+<div class="table"><table>
+<tr><th>Personne</th><th>Rôle</th><th>Le lire</th><th>Créer un document</th><th>Modifier celui d'alice</th></tr>
+<tr><td>alice, finance, CONFIDENTIAL</td><td><code>redacteur</code></td><td>oui</td><td>oui</td><td>oui</td></tr>
+<tr><td>bob, it, INTERNAL</td><td><code>redacteur</code></td><td>404, habilitation insuffisante</td><td>oui, jusqu'à INTERNAL</td><td>404, il ne le voit pas</td></tr>
+<tr><td>diane, finance, CONFIDENTIAL</td><td>aucun</td><td>oui, même département</td><td>403, pas le scope</td><td>403, pas le scope</td></tr>
+</table></div>
+<p>Diane lit un document que bob ne voit pas, alors que c'est lui qui a le rôle. La lecture dépend des <strong>attributs</strong> ; l'écriture, du <strong>rôle</strong> et de la <strong>propriété</strong>.</p>
+<p><strong>Si alice perd le rôle</strong>, elle ne peut plus modifier ni supprimer ses propres documents, au plus tard cinq minutes après. Elle peut toujours les lire. Personne d'autre ne peut les modifier par l'application : l'API ne prévoit pas de rôle administrateur.</p>
 </section>
 
 <section id="infrastructure" data-group="Protéger l'ensemble" data-tab="Les réseaux">

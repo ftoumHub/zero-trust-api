@@ -112,3 +112,12 @@ th, td { padding: .42rem 1.25rem .42rem 0; text-align: left; vertical-align: top
   .tabs a { margin-bottom: 0; }
   table { min-width: 34rem; }
 }
+
+/* Un mot de code court ne se coupe pas dans un tableau ; l'accueil tient sur un écran de 768 px. */
+@media (min-width: 62rem) {
+  td:not(:first-child) code { overflow-wrap: normal; word-break: normal; }
+}
+@media (min-width: 62rem) and (max-height: 50rem) {
+  .home main { padding-top: 1rem; padding-bottom: .5rem; }
+  .home h1 { font-size: 2.45rem; }
+}
