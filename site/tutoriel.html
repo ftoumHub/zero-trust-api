@@ -107,6 +107,20 @@ cd zero-trust-api
 <h2>Cloisonner l'infrastructure</h2>
 <p>Si un service tombe, il ne doit pas entraîner les autres. Le frontend n'a donc aucun chemin réseau vers la base.</p>
 {{diagram deployment | Seule l'API est reliée à la fois au réseau app et au réseau data. Les ports sont publiés sur la machine locale uniquement.}}
+<aside id="dns">
+<h3>Comment les conteneurs se trouvent</h3>
+<p>Docker fournit un DNS aux réseaux créés par Compose, à l'adresse <code>127.0.0.11</code> de chaque conteneur. Le nom du service y devient un nom d'hôte : c'est pourquoi <code>web</code> peut appeler <code>https://api:8443</code>.</p>
+<p>Ce DNS ne donne que les conteneurs qui partagent un réseau avec le demandeur. Lab démarré, essayez depuis le réseau <code>app</code>, celui de <code>web</code> :</p>
+<pre tabindex="0"><code>docker run --rm --network zero-trust-api_app postgres:18-alpine getent hosts api
+172.31.0.3        api  api
+
+docker run --rm --network zero-trust-api_app postgres:18-alpine getent hosts postgres
+(aucune réponse)</code></pre>
+<p>L'adresse affichée chez vous peut différer. Le nom introuvable n'est pas la protection elle-même : même en connaissant l'adresse IP de la base, la connexion échoue, car les réseaux sont séparés.</p>
+<p><strong>Pourquoi Keycloak a deux adresses.</strong> Votre navigateur le joint par <code>localhost:8543</code>. Mais dans un conteneur, <code>localhost</code> désigne le conteneur lui-même : <code>web</code> et <code>api</code> passent donc par <code>keycloak:8543</code>. La configuration de <code>web</code> distingue les deux, la variable <code>IDP_INTERNAL_URL</code> étant fixée dans <code>compose.yml</code> :</p>
+{{code web/src/main/resources/application.yml | realm-public-url: | realm-internal-url:}}
+<p><strong>Et si le DNS mentait ?</strong> Une fausse réponse enverrait <code>web</code> vers une autre machine, mais celle-ci n'aurait pas de certificat valide au nom de <code>api</code> : la connexion serait refusée. Le DNS sert à trouver un service, jamais à lui faire confiance.</p>
+</aside>
 <p>PostgreSQL n'accepte sur le réseau qu'une seule identité, prouvée par certificat. Il n'y a pas de mot de passe à voler :</p>
 {{code infra/pg_hba.conf | # Réseau | # Tout le reste}}
 <p>Et cette identité ne peut manipuler que des lignes, pas le schéma :</p>
