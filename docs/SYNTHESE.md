@@ -44,8 +44,8 @@ le certificat du client doit lui parvenir intact. Les réseaux internes n'ont au
 Les certificats des services durent 24 heures et sont renouvelés à mi-vie, sans interruption ni déconnexion. Leurs clés
 restent en mémoire. Chaque service ne peut demander que sa propre identité.
 
-Le [tutoriel](https://ftoumhub.github.io/zero-trust-api/#flux) contient la carte des onze flux réseau et sept
-[diagrammes d'activité](https://ftoumhub.github.io/zero-trust-api/#activites), du démarrage à la déconnexion.
+Le [tutoriel](https://ftoumhub.github.io/zero-trust-api/flux.html) contient la carte des onze flux réseau et sept
+[diagrammes d'activité](https://ftoumhub.github.io/zero-trust-api/activites.html), du démarrage à la déconnexion.
 
 ## Ce qui est contrôlé à chaque requête
 

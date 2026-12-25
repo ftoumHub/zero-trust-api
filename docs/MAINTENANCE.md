@@ -112,7 +112,7 @@ pour le refuser tout de suite, [changer la CA](#renouveler-lautorité-de-certifi
 
 ## Vault
 
-Emplacement et format de chaque certificat : voir le [tutoriel](https://ftoumhub.github.io/zero-trust-api/#certificats).
+Emplacement et format de chaque certificat : voir le [tutoriel](https://ftoumhub.github.io/zero-trust-api/certificats.html).
 
 La clé d'ouverture et le jeton root sont dans `~/.zero-trust-api/vault-init`. Ce fichier permet d'émettre n'importe quelle
 identité : le protéger comme la CA. S'il est perdu, `./scripts/lab.sh down` puis `up` recrée tout, mais **efface les données** :
@@ -226,7 +226,7 @@ Dans la console Keycloak, royaume **zero-trust** :
 
 Garder cet ordre : dès l'étape 3, une personne sans le rôle ne peut plus écrire. Un rôle retiré disparaît du jeton à son
 renouvellement, en 5 minutes au plus. Un rôle ajouté demande une nouvelle connexion. Le
-[tutoriel](https://ftoumhub.github.io/zero-trust-api/#role) explique le mécanisme.
+[tutoriel](https://ftoumhub.github.io/zero-trust-api/role.html) explique le mécanisme.
 
 ## Régler HAProxy
 

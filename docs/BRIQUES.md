@@ -1,7 +1,7 @@
 # Les briques logicielles
 
 À quoi sert chaque logiciel du projet, ce qu'il sait faire, et ce qu'on en utilise ici. Pour voir comment ils
-s'assemblent, consulter le [schéma général](https://ftoumhub.github.io/zero-trust-api/#ensemble).
+s'assemblent, consulter le [schéma général](https://ftoumhub.github.io/zero-trust-api/ensemble.html).
 
 | Question | Brique qui y répond |
 |---|---|

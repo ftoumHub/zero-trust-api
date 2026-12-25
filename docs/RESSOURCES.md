@@ -29,17 +29,17 @@ SPIFFE, l'introduction à OAuth 2.0 et l'article sur le BFF.
 - [RFC 8705](https://datatracker.ietf.org/doc/html/rfc8705), IETF. Les jetons liés à un certificat.
 - [RFC 9700](https://datatracker.ietf.org/doc/html/rfc9700), IETF. Les bonnes pratiques de sécurité d'OAuth 2.0.
 
-## Keycloak
-
-- [Découverte de Keycloak avec Docker](https://www.it-connect.fr/tuto-keycloak-installation-avec-docker/), IT-Connect (fr). Présentation, installation et premiers pas dans la console.
-- [Client scopes permissions](https://www.keycloak.org/docs/latest/server_admin/index.html#client-scopes-permissions), documentation officielle. Le lien entre un rôle et un scope, utilisé ici pour `redacteur`.
-- [Evaluating Client Scopes](https://www.keycloak.org/docs/latest/server_admin/index.html#client_scopes_evaluate), documentation officielle. Voir le jeton qu'une personne recevrait.
-
 ## Décider des accès
 
 - [Authorization Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html), OWASP. Moindre privilège, refus par défaut, tests.
 - [SP 800-162, ABAC](https://csrc.nist.gov/pubs/sp/800/162/upd2/final), NIST. Le contrôle d'accès par attributs, comme `clearance` et `department`.
 - [OWASP Top 10 API Security Risks](https://api-security.owasp.org/editions/2023/en/0x11-t10/), OWASP. Les failles les plus courantes des API.
+
+## Keycloak
+
+- [Découverte de Keycloak avec Docker](https://www.it-connect.fr/tuto-keycloak-installation-avec-docker/), IT-Connect (fr). Présentation, installation et premiers pas dans la console.
+- [Client scopes permissions](https://www.keycloak.org/docs/latest/server_admin/index.html#client-scopes-permissions), documentation officielle. Le lien entre un rôle et un scope, utilisé ici pour `redacteur`.
+- [Evaluating Client Scopes](https://www.keycloak.org/docs/latest/server_admin/index.html#client_scopes_evaluate), documentation officielle. Voir le jeton qu'une personne recevrait.
 
 ## Spring Boot et Spring Security
 

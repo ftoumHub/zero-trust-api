@@ -28,8 +28,25 @@ class Activity:
 
     back = None
 
-    def svg(self):
-        out, y = [], HEAD + TOP + 34
+    def parts(self, limit=450):
+        """Découpe entre deux étapes, en morceaux de hauteur voisine qui tiennent chacun sur un écran."""
+        self.svg()
+        cuts = [HEAD] + [s["bottom"] + 16 for s in self.steps[:-1]] + [self.height]
+
+        def split(size):
+            pieces, start = [], 0
+            for i in range(1, len(cuts)):
+                if cuts[i] - cuts[start] > size and i - 1 > start:
+                    pieces.append((cuts[start], cuts[i - 1]))
+                    start = i - 1
+            return pieces + [(cuts[start], cuts[-1])]
+        count = len(split(limit))
+        size = next(h for h in range(150, limit + 1, 5) if len(split(h)) == count and max(b - t for t, b in split(h)) <= h)
+        return [self.svg(piece) for piece in split(size)]
+
+    def svg(self, piece=None):
+        """piece : (haut, bas) de la partie à dessiner, sous l'en-tête des couloirs."""
+        out, head, y = [], [], HEAD + TOP + 34
         places = {}
         for s in self.steps:
             s["x"] = MARGIN + (self.column[s["lane"]] + .5) * self.lane_w
@@ -41,18 +58,18 @@ class Activity:
             s["bottom"] = y + s["h"] + (40 if s["decision"] else 0)
             y = s["bottom"] + GAP
             places[s["key"]] = s
-        height = y + (0 if self.back else 10)
+        height = self.height = y + (0 if self.back else 10)
 
         for i, (_, name, slug) in enumerate(self.lanes):
             x = MARGIN + i * self.lane_w
             out.append(f'<rect x="{x:g}" y="0" width="{self.lane_w:g}" height="{height:g}" fill="{"#f3f7f5" if i % 2 else "#fff"}" stroke="#b9c6c1"/>')
-            out.append(f'<rect x="{x:g}" y="0" width="{self.lane_w:g}" height="{HEAD}" fill="#dde8e4" stroke="#b9c6c1"/>')
+            head.append(f'<rect x="{x:g}" y="0" width="{self.lane_w:g}" height="{HEAD}" fill="#dde8e4" stroke="#b9c6c1"/>')
             shift = 28 if slug else 0
             text_w = len(name) * 7.8
             left = x + (self.lane_w - text_w - shift) / 2
             if slug:
-                out.append(logo(slug, left, HEAD / 2 - 11))
-            out.append(f'<text x="{left + shift + text_w / 2:g}" y="{HEAD / 2 + 5}" text-anchor="middle" font-weight="600">{escape(name)}</text>')
+                head.append(logo(slug, left, HEAD / 2 - 11))
+            head.append(f'<text x="{left + shift + text_w / 2:g}" y="{HEAD / 2 + 5}" text-anchor="middle" font-weight="600">{escape(name)}</text>')
 
         def line(points, color=INK):
             out.append(f'<polyline points="{" ".join(f"{a:g},{b:g}" for a, b in points)}" fill="none" stroke="{color}" stroke-width="1.3" marker-end="url(#{"solid" if color == INK else "red"})"/>')
@@ -99,6 +116,12 @@ class Activity:
                 short = e + 13 + len(s["refused"]) * 7.2 < x + self.lane_w / 2
                 out.append(f'<text x="{e + 13 if short else e:g}" y="{c + 5 if short else c + 23:g}" text-anchor="{"start" if short else "middle"}" font-size="12.5" font-weight="600" fill="{RED}">{escape(s["refused"])}</text>')
 
+        body = "\n".join(out)
+        if piece:
+            top, bottom = piece
+            height = HEAD + bottom - top
+            body = (f'<clipPath id="part"><rect y="{top:g}" width="{self.w}" height="{bottom - top:g}"/></clipPath>'
+                    f'<g transform="translate(0 {HEAD - top:g})"><g clip-path="url(#part)">{body}</g></g>')
         ly = height + 24
         legend = (f'<circle cx="20" cy="{ly}" r="7" fill="{INK}"/><text x="34" y="{ly + 4}">Début</text>'
                   f'<circle cx="104" cy="{ly}" r="8" fill="#fff" stroke="{INK}"/><circle cx="104" cy="{ly}" r="4.5" fill="{INK}"/><text x="118" y="{ly + 4}">Fin normale</text>'
@@ -107,4 +130,4 @@ class Activity:
         red = f'<defs><marker id="red" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M1 1.500l9 4.500l-9 4.500z" fill="{RED}"/></marker></defs>'
         return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {self.w} {height + 46:g}" role="img" aria-label="{escape(self.title, quote=True)}" '
                 f'font-family="\'Segoe UI\', Roboto, \'Helvetica Neue\', Arial, sans-serif" font-size="14" fill="{INK}">\n<title>{escape(self.title)}</title>\n{MARKERS}{red}\n'
-                f'<rect width="{self.w}" height="{height + 46:g}" fill="#fff"/>\n' + "\n".join(out) + f'\n<g font-size="12.5">{legend}</g>\n</svg>\n')
+                f'<rect width="{self.w}" height="{height + 46:g}" fill="#fff"/>\n{body}\n' + "\n".join(head) + f'\n<g font-size="12.5">{legend}</g>\n</svg>\n')
