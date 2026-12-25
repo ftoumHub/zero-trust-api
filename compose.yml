@@ -1,0 +1,125 @@
+# Environnement de développement local. Lancer d'abord scripts/dev-setup.sh, puis :
+#   docker compose --env-file ~/.zero-trust-api/.env up -d
+# Chaque conteneur ne reçoit que sa propre clé, jamais celle de la CA.
+# Journaux limités à 50 Mo par service.
+x-logging: &logging
+  driver: json-file
+  options: { max-size: 10m, max-file: "5" }
+
+services:
+  web: # application Vue et son backend (BFF)
+    logging: *logging
+    build: ./web
+    environment:
+      SERVER_ADDRESS: 0.0.0.0
+      CERTS_DIR: /certs
+      API_URL: https://api:8443
+      IDP_INTERNAL_URL: https://keycloak:8543
+    ports: ["127.0.0.1:8444:8444"]
+    networks: [edge, app]
+    user: "${HOST_UID}:0" # propriétaire des clés privées (0600)
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - ${CERTS_DIR}/documents-web.crt:/certs/documents-web.crt:ro
+      - ${CERTS_DIR}/documents-web.key:/certs/documents-web.key:ro
+      - ${CERTS_DIR}/ca.crt:/certs/ca.crt:ro
+
+  api:
+    logging: *logging
+    build: .
+    environment:
+      SERVER_ADDRESS: 0.0.0.0
+      CERTS_DIR: /certs
+      DB_HOST: postgres:5432
+      IDP_INTERNAL_URL: https://keycloak:8543
+    ports: ["127.0.0.1:8443:8443"]
+    networks: [app, data]
+    user: "${HOST_UID}:0" # propriétaire des clés privées (0600)
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - ${CERTS_DIR}/documents-api.crt:/certs/documents-api.crt:ro
+      - ${CERTS_DIR}/documents-api.key:/certs/documents-api.key:ro
+      - ${CERTS_DIR}/ca.crt:/certs/ca.crt:ro
+      - ${CERTS_DIR}/documents-api.pk8:/certs/documents-api.pk8:ro
+
+  postgres:
+    logging: *logging
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: documents
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?lancer scripts/dev-setup.sh}
+    ports: ["127.0.0.1:5433:5432"]
+    networks: [data]
+    volumes:
+      - postgres-data:/var/lib/postgresql
+      - ${CERTS_DIR}/postgres.crt:/certs/postgres.crt:ro
+      - ${CERTS_DIR}/postgres.key:/certs/postgres.key:ro
+      - ${CERTS_DIR}/ca.crt:/certs/ca.crt:ro
+      - ./infra/pg_hba.conf:/infra/pg_hba.conf:ro
+      - ./infra/schema.sql:/docker-entrypoint-initdb.d/1-schema.sql:ro
+      - ./infra/grants.sql:/docker-entrypoint-initdb.d/2-grants.sql:ro
+    # PostgreSQL refuse une clé privée lisible par d'autres : on la copie avec les bons droits.
+    entrypoint:
+      - sh
+      - -c
+      - |
+        install -d -o postgres /tls &&
+        install -o postgres -m 600 /certs/postgres.crt /certs/postgres.key /certs/ca.crt /infra/pg_hba.conf /tls/ &&
+        exec docker-entrypoint.sh postgres -c ssl=on -c ssl_min_protocol_version=TLSv1.3 \
+          -c ssl_cert_file=/tls/postgres.crt -c ssl_key_file=/tls/postgres.key -c ssl_ca_file=/tls/ca.crt \
+          -c hba_file=/tls/pg_hba.conf
+
+  keycloak:
+    logging: *logging
+    image: quay.io/keycloak/keycloak:26.8.4
+    user: "${HOST_UID}:0" # propriétaire de la clé privée (0600)
+    command: start --import-realm
+    environment:
+      KC_DB: dev-file
+      KC_HOSTNAME: https://localhost:8543
+      KC_HTTPS_PORT: 8543
+      KC_HTTPS_CERTIFICATE_FILE: /certs/keycloak.crt
+      KC_HTTPS_CERTIFICATE_KEY_FILE: /certs/keycloak.key
+      KC_HTTPS_CLIENT_AUTH: request
+      KC_TRUSTSTORE_PATHS: /certs/ca.crt
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?lancer scripts/dev-setup.sh}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:?lancer scripts/dev-setup.sh}
+    ports: ["127.0.0.1:8543:8543"]
+    networks: [edge, app]
+    volumes:
+      - keycloak-data:/opt/keycloak/data
+      - ${CERTS_DIR}/keycloak.crt:/certs/keycloak.crt:ro
+      - ${CERTS_DIR}/keycloak.key:/certs/keycloak.key:ro
+      - ${CERTS_DIR}/ca.crt:/certs/ca.crt:ro
+      - ./infra/realm.json:/opt/keycloak/data/import/realm.json:ro
+
+  lab: # parcours guidé Playwright : vérifie l'ensemble et régénère docs/LAB.md
+    build: ./lab
+    profiles: [lab]
+    user: "${HOST_UID}"
+    environment:
+      HOME: /tmp
+      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
+      DEMO_PASSWORD: ${DEMO_PASSWORD}
+    networks: [edge, app]
+    shm_size: 1gb
+    volumes:
+      - ./docs:/docs
+
+# La base n'est joignable que par l'API ; le frontend ne la voit pas.
+networks:
+  edge:
+  app:
+  data:
+
+# Effacés uniquement par « scripts/lab.sh down ».
+volumes:
+  postgres-data:
+  keycloak-data:

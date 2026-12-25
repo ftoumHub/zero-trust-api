@@ -1,0 +1,210 @@
+# Maintenance
+
+Procédures d'entretien du lab. Pour le démarrer et l'utiliser, voir [LAB.md](LAB.md).
+
+Toutes les commandes se lancent depuis la racine du projet. Celles qui parlent à Compose utilisent ce raccourci
+(avec Compose v2, écrire `docker compose`) :
+
+```bash
+dc() { docker-compose --env-file ~/.zero-trust-api/.env "$@"; }
+```
+
+## Calendrier
+
+| Fréquence | Action |
+|---|---|
+| Chaque jour d'utilisation | [Vérifier l'état](#vérifier-létat), [sauvegarder](#sauvegarder) |
+| Chaque semaine | [Lire l'audit](#lire-les-journaux), [chercher les failles connues](#chercher-les-failles-connues) |
+| Tous les 30 jours au plus | [Renouveler les certificats](#renouveler-les-certificats) |
+| Chaque mois | [Mettre à jour les versions](#mettre-à-jour-les-versions), [essayer une restauration](#restaurer) |
+| Une fois par an | [Renouveler l'autorité de certification](#renouveler-lautorité-de-certification) |
+| À chaque départ ou incident | [Retirer un accès](#retirer-un-accès), [changer les mots de passe](#changer-les-mots-de-passe) |
+
+## Démarrer et arrêter
+
+| Commande | Effet | Données |
+|---|---|---|
+| `./scripts/lab.sh up` | Reconstruit et recrée les conteneurs | conservées |
+| `./scripts/lab.sh stop` | Arrête | conservées |
+| `./scripts/lab.sh down` | Supprime conteneurs et volumes | **effacées** |
+
+`up` interrompt le service une à deux minutes, le temps que Keycloak redémarre, et ferme les sessions web.
+
+## Vérifier l'état
+
+```bash
+dc ps
+cd ~/.zero-trust-api
+curl --cacert ca.crt --cert documents-cli.crt --key documents-cli.key https://localhost:8443/actuator/health
+for c in ca documents-web; do echo "$c $(openssl x509 -in $c.crt -noout -enddate)"; done
+```
+
+L'état de santé doit être `UP` ; il passe à `DOWN` si la base ne répond plus. Pour un contrôle complet,
+`./scripts/demo.sh` doit afficher huit lignes `ok`.
+
+## Lire les journaux
+
+```bash
+dc logs --tail=100 api                             # ou web, keycloak, postgres
+dc logs api | grep '"decision":"DENY"'             # accès refusés à un document
+dc logs api | grep -E '"status":(401|403)'         # requêtes refusées
+dc logs web | grep 'Connexion refusée'             # connexions échouées
+```
+
+À surveiller : une série de refus pour un même `subject`, ou un `workload` inconnu. Le champ `requestId` relie une
+requête à ses décisions ; l'appelant de l'API le reçoit dans l'en-tête `X-Request-Id`.
+
+Docker garde 50 Mo par service puis écrase le plus ancien. Recréer un conteneur (`up`) efface ses journaux : les
+exporter avant si l'audit doit être conservé.
+
+```bash
+dc logs --no-color api > ~/audit-$(date +%F).log
+```
+
+## Sauvegarder
+
+```bash
+./scripts/backup.sh                    # dans ~/.zero-trust-api/backups
+./scripts/backup.sh /chemin/ailleurs   # ou un autre dossier
+```
+
+Le lab doit être démarré. Keycloak s'interrompt pendant la copie puis redémarre. La sauvegarde contient les documents,
+Keycloak (utilisateurs, réglages, clés), la CA et les mots de passe.
+
+> Une sauvegarde donne accès à tout. La garder hors du projet et chiffrée, sur une autre machine : dans le dossier par
+> défaut, elle disparaît avec le disque. Rien ne supprime les anciennes, à faire à la main.
+
+## Restaurer
+
+```bash
+./scripts/lab.sh up                                              # si le lab n'est pas démarré
+./scripts/restore.sh ~/.zero-trust-api/backups/<date> --oui      # REMPLACE les données actuelles
+```
+
+Les mots de passe redeviennent ceux du jour de la sauvegarde. S'ils ont changé depuis, reprendre `DEMO_PASSWORD` et
+`KEYCLOAK_ADMIN_PASSWORD` dans le fichier `env` de la sauvegarde.
+
+Sur une nouvelle machine, avant `lab.sh up` : lancer `./scripts/dev-setup.sh`, qui crée une nouvelle CA et un nouveau
+`.env`, puis y reporter ces deux mots de passe. La CA sauvegardée ne sert que si d'autres systèmes lui font confiance.
+
+## Renouveler les certificats
+
+`lab.sh up` les renouvelle s'il reste moins d'un jour. Pour le faire à l'avance :
+
+```bash
+./scripts/dev-setup.sh      # nouveaux certificats, même CA, mêmes mots de passe
+./scripts/lab.sh up         # les prend en compte
+```
+
+Il n'y a pas de liste de révocation : si une clé a fuité, renouveler son certificat ne neutralise pas l'ancien.
+Il faut [changer la CA](#renouveler-lautorité-de-certification).
+
+## Renouveler l'autorité de certification
+
+Elle est valable 365 jours. `lab.sh` prévient quand il en reste moins de 30.
+
+```bash
+mkdir -p ~/.zero-trust-api/ancienne-ca
+mv ~/.zero-trust-api/ca.{crt,key} ~/.zero-trust-api/ancienne-ca/
+./scripts/dev-setup.sh
+./scripts/lab.sh up
+```
+
+Tous les anciens certificats sont refusés dès le redémarrage. Supprimer ensuite `ancienne-ca`.
+
+## Retirer un accès
+
+**Un utilisateur** : console Keycloak, **Users**, ouvrir le compte, puis :
+
+- pour réduire ses droits, modifier `clearance` ou `department` ;
+- pour le bloquer, désactiver **Enabled**.
+
+L'effet est complet en 5 minutes au plus, durée de vie d'un jeton déjà émis.
+
+**Une application** : la retirer de `zero-trust.workloads` dans `src/main/resources/application.yml`, puis
+`./scripts/lab.sh up`.
+
+## Changer les mots de passe
+
+Dans la console Keycloak, sur la fiche du compte : onglet **Credentials**, **Reset password**. Le compte `admin` se
+trouve dans le royaume **master**, les autres dans **zero-trust**.
+
+Reporter ensuite la valeur dans `~/.zero-trust-api/.env`, car `demo.sh` et le parcours Playwright la lisent :
+`KEYCLOAK_ADMIN_PASSWORD` pour `admin`, `DEMO_PASSWORD` pour `alice` et `bob`, qui partagent le même. Modifier `.env`
+seul ne change aucun compte existant.
+
+`POSTGRES_PASSWORD` ne sert qu'à la création de la base : aucune connexion réseau par mot de passe n'est acceptée.
+
+## Chercher les failles connues
+
+```bash
+(cd web/frontend && npm audit); (cd lab && npm audit)
+for image in zero-trust-api_api zero-trust-api_web; do      # avec Compose v2 : zero-trust-api-api, zero-trust-api-web
+  docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache \
+    aquasec/trivy:0.77.0 image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed $image
+done
+```
+
+Le total attendu est 0. Des failles dans l'image de base se corrigent en la mettant à jour (voir ci-dessous) ; dans
+`app.jar`, en montant Spring Boot.
+
+La première analyse Trivy télécharge une grosse base de failles et peut prendre plusieurs minutes. Trivy accède ici au
+socket Docker, donc à toute la machine : n'utiliser que l'image officielle.
+
+## Mettre à jour les versions
+
+| Composant | Où |
+|---|---|
+| Spring Boot | `pom.xml` **et** `web/pom.xml`, même version |
+| Vue, Vite, TypeScript | `web/frontend/package.json`, puis `npm install --package-lock-only` |
+| Playwright | `lab/package.json` **et** `lab/Dockerfile`, même version, puis `npm install --package-lock-only` |
+| Keycloak, PostgreSQL | `compose.yml` |
+| Java, Node | `Dockerfile` et `web/Dockerfile` |
+
+1. `./scripts/backup.sh`
+2. Changer **un** composant.
+3. `mvn test`, puis `./scripts/lab.sh`, qui vérifie tout et refait les captures.
+4. En cas d'échec, remettre l'ancienne version, relancer `up` et restaurer la sauvegarde.
+
+Récupérer les correctifs des images à version identique :
+
+```bash
+docker pull postgres:18-alpine
+docker pull gcr.io/distroless/java21-debian13:nonroot
+./scripts/lab.sh
+```
+
+**Keycloak** migre sa base au premier démarrage, sans retour arrière possible autrement que par la sauvegarde. Le
+parcours Playwright dépend des libellés de sa console : une nouvelle version peut demander d'adapter `lab/lab.spec.ts`.
+
+**PostgreSQL, version majeure** (18 vers 19) : le nouveau serveur ne lit pas les anciens fichiers. Sauvegarder, changer
+l'image, `./scripts/lab.sh down`, `./scripts/lab.sh up`, puis restaurer.
+
+## Modifier le schéma ou le royaume
+
+`infra/schema.sql`, `infra/grants.sql` et `infra/realm.json` ne sont lus qu'à la **première** création des volumes. Sur
+une installation existante, appliquer aussi le changement à la main :
+
+```bash
+dc exec postgres psql -U postgres documents        # puis ALTER TABLE ...
+```
+
+et, pour le royaume, dans la console Keycloak. Reporter toujours la même modification dans `infra/`. Si le schéma doit
+évoluer souvent, adopter Flyway avec un rôle distinct de celui de l'API.
+
+## Ajouter une application cliente
+
+1. `scripts/dev-setup.sh` : ajouter une ligne `issue <nom> clientAuth "URI:$T/<nom>"`, puis lancer le script.
+2. `application.yml` : ajouter `spiffe://sandbox.local/<nom>` à `zero-trust.workloads`, avec les scopes strictement utiles.
+3. Keycloak : créer un client sur le modèle de `documents-web` (certificat X.509, jetons liés, audience `documents-api`),
+   et le reporter dans `infra/realm.json`.
+4. `./scripts/lab.sh up`
+
+## Ce qui a été testé
+
+Exécuté sur ce lab le 25 décembre 2026 : sauvegarde, restauration après effacement complet, renouvellement des
+certificats puis de la CA sans perte de données, analyse de failles, changement d'un mot de passe utilisateur (par l'API d'administration de
+Keycloak), commandes d'état et de journaux.
+
+Non exécuté : montée de version de Keycloak ou de PostgreSQL, restauration sur une autre machine, changement du mot de
+passe `admin`, ajout d'une application cliente.

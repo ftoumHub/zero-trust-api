@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Construire une application zero-trust avec Spring Boot et Vue</title>
+<meta name="description" content="Tutoriel étape par étape : mTLS, jetons liés, autorisation par document, avec Spring Boot, Vue, Keycloak et des vues ArchiMate.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="layout">
+<nav aria-label="Étapes">
+<strong>Application zero-trust</strong>
+<ol>
+{{nav}}
+</ol>
+<p><a href="{{repo}}">Code source sur GitHub</a></p>
+</nav>
+<main>
+<h1>Construire une application zero&#8209;trust avec Spring Boot et Vue</h1>
+<p class="lead">Une application de gestion de documents où être sur le bon réseau ne donne aucun droit. Chaque requête prouve quelle application appelle, pour quel utilisateur, puis l'accès est décidé document par document.</p>
+<p>Vous allez lancer l'ensemble sur votre machine, suivre une requête à travers le code, puis essayer de contourner les contrôles. Il faut Docker avec Compose, OpenSSL et environ 4 Go de mémoire libre. Les étapes 1 à 3 suffisent pour voir l'application tourner.</p>
+
+<section id="pourquoi">
+<h2>Comprendre l'objectif</h2>
+<p>Le modèle classique protège le périmètre : une fois à l'intérieur, on est cru sur parole. Il suffit alors d'une machine compromise ou d'un jeton volé pour tout atteindre. Le zero-trust part de l'hypothèse inverse.</p>
+{{diagram motivation | Les deux menaces conduisent à un objectif, porté par trois principes. Chaque exigence du bas correspond à du code que vous verrez plus loin.}}
+<h3>Lire les diagrammes</h3>
+<p>Les schémas suivent la notation ArchiMate 3.2. La couleur indique la couche : violet pour la motivation, jaune pour le métier, bleu pour les applications, vert pour la technologie, rose pour la migration. L'icône en haut à droite précise le type d'élément, et chaque schéma porte la légende de ses relations. Cliquez dessus pour l'agrandir.</p>
+</section>
+
+<section id="ensemble">
+<h2>Voir le système dans son ensemble</h2>
+<p>Le métier est volontairement simple, pour laisser la place à la sécurité. Des personnes créent et lisent des documents classés <em>public</em>, <em>interne</em> ou <em>confidentiel</em>.</p>
+{{diagram layers | De haut en bas : ce que font les utilisateurs, les services qu'ils utilisent, les applications qui les rendent, puis ce qui les héberge.}}
+<div class="table"><table>
+<tr><th>Composant</th><th>Rôle</th></tr>
+<tr><td><code>web</code></td><td>Sert l'application Vue et garde les jetons côté serveur</td></tr>
+<tr><td><code>api</code></td><td>Vérifie chaque requête et décide de chaque accès</td></tr>
+<tr><td><code>keycloak</code></td><td>Connecte les utilisateurs et émet les jetons</td></tr>
+<tr><td><code>postgres</code></td><td>Stocke les documents</td></tr>
+</table></div>
+</section>
+
+<section id="lancer">
+<h2>Lancer le projet</h2>
+<pre tabindex="0"><code>git clone {{repo}}.git
+cd zero-trust-api
+./scripts/lab.sh up</code></pre>
+<p>Sous Windows, lancez ces commandes dans WSL. Le premier démarrage construit les images, puis Keycloak met une à deux minutes à répondre. Affichez ensuite les mots de passe générés pour vous :</p>
+<pre tabindex="0"><code>cat ~/.zero-trust-api/.env</code></pre>
+<div class="table"><table>
+<tr><th>Compte</th><th>Mot de passe</th><th>Département</th><th>Habilitation</th></tr>
+<tr><td><code>alice</code></td><td><code>DEMO_PASSWORD</code></td><td>finance</td><td>CONFIDENTIAL</td></tr>
+<tr><td><code>bob</code></td><td><code>DEMO_PASSWORD</code></td><td>it</td><td>INTERNAL</td></tr>
+<tr><td><code>admin</code>, console Keycloak</td><td><code>KEYCLOAK_ADMIN_PASSWORD</code></td><td></td><td></td></tr>
+</table></div>
+<p class="check"><strong>À vérifier :</strong> <code>https://localhost:8444</code> affiche la page d'accueil. Le navigateur vous avertit que le certificat est inconnu : c'est normal, il vient d'une autorité locale créée pour vous.</p>
+{{shot accueil | Page d'accueil. Sans session, aucune donnée n'est affichée.}}
+</section>
+
+<section id="identites">
+<h2>Donner une identité à chaque application</h2>
+<p>Une adresse IP n'est pas une identité. Ici, chaque service reçoit un certificat qui porte son nom sous la forme d'une URI SPIFFE, par exemple <code>spiffe://sandbox.local/documents-web</code>.</p>
+{{code scripts/dev-setup.sh | T=spiffe:// | issue unknown}}
+<p>Le certificat <code>unknown</code> est valide mais n'a aucun droit. Il servira à montrer qu'être signé par la bonne autorité ne suffit pas.</p>
+<p>Les clés sont écrites dans <code>~/.zero-trust-api</code>, lisibles par vous seul, et non dans le projet. Chaque conteneur ne reçoit que la sienne.</p>
+</section>
+
+<section id="mtls">
+<h2>Exiger un certificat à chaque connexion</h2>
+<p>Trois réglages suffisent pour que l'API refuse toute connexion anonyme, avant même de lire la requête :</p>
+{{code src/main/resources/application.yml | bundle: api | enabled-protocols}}
+<p>Reste à vérifier que l'application appelante est attendue. Un filtre compare l'URI du certificat à une liste blanche :</p>
+{{code src/main/java/com/example/zerotrust/security/WorkloadFilter.java | protected void doFilterInternal | chain.doFilter}}
+<p>La liste blanche fixe aussi les droits maximaux de chaque application. <code>reporting</code> ne pourra jamais écrire, même au nom d'un utilisateur qui en a le droit :</p>
+{{code src/main/resources/application.yml | workloads: | spiffe://sandbox.local/reporting}}
+</section>
+
+<section id="jeton">
+<h2>Valider l'utilisateur et lier son jeton</h2>
+<p>L'utilisateur est représenté par un jeton JWT signé par Keycloak. Un jeton classique est au porteur : qui le vole peut s'en servir. Ici, Keycloak y inscrit l'empreinte du certificat de l'application qui l'a demandé.</p>
+{{diagram cooperation | Chaque échange porte sa propre preuve. Le navigateur n'a jamais de jeton d'accès, et la base n'accepte que le certificat de l'API.}}
+<p>L'API compare cette empreinte au certificat de la connexion en cours. Elle impose aussi l'algorithme de signature, l'émetteur, l'audience et une durée de vie maximale :</p>
+{{code src/main/java/com/example/zerotrust/security/SecurityConfig.java | decoder.setJwtValidator | maxLifetime(token.maxLifetime())}}
+<p>Attention à un détail : Spring vérifie l'empreinte quand elle est présente, mais accepte un jeton qui n'en contient pas. C'est la validation de <code>cnf</code> ci-dessus qui la rend obligatoire.</p>
+<h3>Le réglage côté Keycloak</h3>
+{{shot keycloak-jeton-lie | Client documents-web, onglet Advanced : les jetons sont liés au certificat.}}
+</section>
+
+<section id="decision">
+<h2>Décider document par document</h2>
+<p>Savoir qui appelle ne dit pas ce qu'il peut lire. La dernière décision dépend du document lui-même.</p>
+{{diagram decision | Une requête doit franchir toutes les étapes. Un échec, à n'importe laquelle, arrête tout.}}
+<p>Toute la règle tient dans une méthode, facile à relire et à tester :</p>
+{{code src/main/java/com/example/zerotrust/document/DocumentPolicy.java | static String denialReason | case CREATE, UPDATE, DELETE}}
+<div class="table"><table>
+<tr><th>Document confidentiel d'alice</th><th>alice</th><th>carol, finance, CONFIDENTIAL</th><th>bob, it, INTERNAL</th></tr>
+<tr><td>Lire</td><td>oui</td><td>oui, même département</td><td>non</td></tr>
+<tr><td>Modifier ou supprimer</td><td>oui</td><td>non</td><td>non</td></tr>
+</table></div>
+<p>Quand la lecture est interdite, l'API répond 404 et non 403 : répondre « interdit » révélerait que le document existe.</p>
+<p>La liste des documents est filtrée en SQL, donc la règle existe à deux endroits. Un test compare les deux versions sur toutes les combinaisons d'utilisateurs et de documents pour qu'elles ne divergent pas.</p>
+</section>
+
+<section id="infrastructure">
+<h2>Cloisonner l'infrastructure</h2>
+<p>Si un service tombe, il ne doit pas entraîner les autres. Le frontend n'a donc aucun chemin réseau vers la base.</p>
+{{diagram deployment | Seule l'API est reliée à la fois au réseau app et au réseau data. Les ports sont publiés sur la machine locale uniquement.}}
+<p>PostgreSQL n'accepte sur le réseau qu'une seule identité, prouvée par certificat. Il n'y a pas de mot de passe à voler :</p>
+{{code infra/pg_hba.conf | # Réseau | # Tout le reste}}
+<p>Et cette identité ne peut manipuler que des lignes, pas le schéma :</p>
+{{code infra/grants.sql | grant connect | grant select}}
+<p>Les conteneurs <code>web</code> et <code>api</code> tournent sans privilège, sans shell et sur un système de fichiers en lecture seule.</p>
+</section>
+
+<section id="frontend">
+<h2>Ajouter un frontend sans exposer de jeton</h2>
+<p>Un navigateur ne peut pas porter proprement un certificat client, et un jeton stocké dans la page est à la merci du premier script injecté. Un petit serveur Spring s'intercale donc entre Vue et l'API : c'est le modèle <em>backend for frontend</em>, ou BFF.</p>
+<p>Il se connecte à Keycloak avec son certificat, garde les jetons en session et relaie les appels. Le navigateur ne reçoit que ce cookie :</p>
+{{code web/src/main/resources/application.yml | cookie: | same-site}}
+<p>Un cookie étant envoyé automatiquement, il faut aussi se protéger des requêtes forgées depuis un autre site. Côté Vue, chaque écriture recopie un jeton anti-CSRF dans un en-tête :</p>
+{{code web/frontend/src/api.ts | async function call | if (body !== undefined)}}
+<p>Le BFF ne prend aucune décision d'accès. S'il était compromis, l'API continuerait de tout vérifier.</p>
+</section>
+
+<section id="utiliser">
+<h2>Utiliser l'application</h2>
+<p>Ouvrez <code>https://localhost:8444</code>, cliquez sur <strong>Se connecter</strong> et entrez le compte d'alice. Le mot de passe est saisi chez Keycloak, jamais dans l'application.</p>
+{{shot nouveau-document | Alice crée un document confidentiel. Le propriétaire et le département viennent de son jeton, pas du formulaire.}}
+<p>Dans une fenêtre privée, connectez-vous maintenant avec bob. Le document n'apparaît pas. Essayez d'en créer un confidentiel :</p>
+{{shot bob-refus | L'interface laisse bob essayer, l'API refuse : son habilitation s'arrête au niveau interne.}}
+<h3>Ajouter carol</h3>
+<p>Dans la console <code>https://localhost:8543/admin</code>, royaume <strong>zero-trust</strong>, créez une utilisatrice du département d'alice, puis donnez-lui un mot de passe dans l'onglet <strong>Credentials</strong>.</p>
+{{shot creer-carol | Les deux attributs encadrés déterminent ses droits. Seul un administrateur peut les modifier.}}
+{{shot carol-lecture | Carol lit le document d'alice, mais ne peut pas le modifier.}}
+</section>
+
+<section id="attaquer">
+<h2>Essayer de contourner les contrôles</h2>
+<p>Une démonstration plus directe appelle l'API avec différents certificats et jetons :</p>
+<pre tabindex="0"><code>./scripts/demo.sh</code></pre>
+<pre tabindex="0"><code>ok    ---  sans certificat client : connexion refusée
+ok    201  alice crée un document CONFIDENTIAL
+ok    200  alice lit son document
+ok    404  bob ne le voit pas
+ok    403  bob ne peut pas créer au-dessus de son habilitation
+ok    401  jeton d'alice volé, rejoué depuis reporting
+ok    403  certificat valide mais application inconnue
+ok    204  alice supprime son document</code></pre>
+<p>La sixième ligne est la plus parlante : le jeton d'alice est authentique et encore valide, mais présenté par une autre application il ne vaut rien.</p>
+<p>Le parcours Playwright va plus loin depuis un vrai navigateur : requête forgée sans passer par l'interface, écriture sans jeton anti-CSRF, recherche de jetons dans la page, accès direct à la base.</p>
+<pre tabindex="0"><code>./scripts/lab.sh</code></pre>
+<p>Retrouvez ensuite les refus dans l'audit :</p>
+<pre tabindex="0"><code>docker compose --env-file ~/.zero-trust-api/.env logs api | grep '"decision":"DENY"'</code></pre>
+<h3>Retirer un droit</h3>
+<p>Abaissez l'habilitation de carol à <code>INTERNAL</code> dans Keycloak. Elle perd l'accès au renouvellement de son jeton, soit cinq minutes au plus, sans même se déconnecter.</p>
+</section>
+
+<section id="exploiter">
+<h2>Entretenir l'installation</h2>
+<div class="table"><table>
+<tr><th>Besoin</th><th>Commande</th></tr>
+<tr><td>Arrêter en gardant les données</td><td><code>./scripts/lab.sh stop</code></td></tr>
+<tr><td>Sauvegarder</td><td><code>./scripts/backup.sh</code></td></tr>
+<tr><td>Restaurer</td><td><code>./scripts/restore.sh &lt;dossier&gt; --oui</code></td></tr>
+<tr><td>Renouveler les certificats, valables 30 jours</td><td><code>./scripts/dev-setup.sh</code> puis <code>./scripts/lab.sh up</code></td></tr>
+<tr><td>Tout effacer</td><td><code>./scripts/lab.sh down</code></td></tr>
+</table></div>
+<p>Le <a href="{{repo}}/blob/main/docs/MAINTENANCE.md">guide de maintenance</a> détaille le calendrier, les mises à jour, la recherche de failles et le changement d'autorité de certification.</p>
+</section>
+
+<section id="production">
+<h2>Aller vers la production</h2>
+<p>Ce projet est un lab : il montre les mécanismes, il ne remplace pas une plateforme. Voici ce qui l'en sépare.</p>
+{{diagram roadmap | Cinq chantiers, indépendants les uns des autres, mènent du lab à une exploitation réelle.}}
+<p>Commencez par la MFA et le retrait de <code>documents-cli</code>, le client de démonstration qui échange un mot de passe contre un jeton. Gardez aussi en tête deux limites : un jeton déjà émis reste valable jusqu'à cinq minutes, et il n'y a pas de liste de révocation des certificats.</p>
+<p>Pour continuer, parcourez le <a href="{{repo}}/blob/main/docs/LAB.md">guide illustré complet</a> ou le <a href="{{repo}}">code source</a>.</p>
+</section>
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,50 @@
+certs-dir: ${CERTS_DIR:${user.home}/.zero-trust-api}  # hors du dépôt, voir README
+
+server:
+  address: ${SERVER_ADDRESS:127.0.0.1}
+  port: 8443
+  ssl:
+    bundle: api
+    client-auth: need            # pas de certificat client valide = pas de connexion
+    enabled-protocols: TLSv1.3
+
+spring:
+  application.name: documents-api
+  ssl:
+    bundle:
+      pem:
+        api:                     # identité de l'API : serveur HTTPS et client de l'IdP
+          reload-on-update: true # rotation des certificats sans redémarrage
+          keystore:
+            certificate: file:${certs-dir}/documents-api.crt
+            private-key: file:${certs-dir}/documents-api.key
+          truststore:            # uniquement notre CA, jamais le truststore de la JVM
+            certificate: file:${certs-dir}/ca.crt
+  datasource:                    # aucun mot de passe : authentification par certificat
+    url: jdbc:postgresql://${DB_HOST:localhost:5433}/documents?sslmode=verify-full&sslrootcert=${certs-dir}/ca.crt&sslcert=${certs-dir}/documents-api.crt&sslkey=${certs-dir}/documents-api.pk8
+    username: documents-api
+  mvc.problemdetails.enabled: true
+  jackson.deserialization.fail-on-unknown-properties: true
+
+management:
+  endpoints.web.exposure.include: health
+  endpoint.health.show-details: never
+  health.diskspace.enabled: false # conteneur en lecture seule : la mesure vaudrait toujours 0
+
+logging.structured.format.console: ecs
+
+zero-trust:
+  token:
+    issuer: https://localhost:8543/realms/zero-trust
+    jwk-set-uri: ${IDP_INTERNAL_URL:https://localhost:8543}/realms/zero-trust/protocol/openid-connect/certs
+    audience: documents-api
+    max-lifetime: 5m
+  # Liste blanche des applications appelantes. Un scope non accordé ici est refusé
+  # même s'il figure dans le jeton de l'utilisateur.
+  workloads:
+    - spiffe-id: spiffe://sandbox.local/documents-web
+      scopes: ["documents:read", "documents:write"]
+    - spiffe-id: spiffe://sandbox.local/documents-cli
+      scopes: ["documents:read", "documents:write"]
+    - spiffe-id: spiffe://sandbox.local/reporting
+      scopes: ["documents:read"]

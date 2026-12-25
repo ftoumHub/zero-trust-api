@@ -1,0 +1,85 @@
+# zero-trust-api
+
+Gestion de documents : API REST (Spring Boot 4.2, Java 21) et application web (Vue 3).
+
+**Tutoriel étape par étape, avec diagrammes ArchiMate : <https://ftoumhub.github.io/zero-trust-api/>**
+
+**Pour démarrer et découvrir l'application, suivre le guide illustré : [docs/LAB.md](docs/LAB.md).**
+Vue d'ensemble en une page : [docs/SYNTHESE.md](docs/SYNTHESE.md). Entretien et sauvegardes : [docs/MAINTENANCE.md](docs/MAINTENANCE.md).
+
+```bash
+./scripts/lab.sh up      # tout construire et démarrer avec Docker Compose, puis https://localhost:8444
+./scripts/lab.sh         # idem, puis parcours Playwright qui vérifie tout et régénère le guide
+./scripts/lab.sh stop    # arrêter en gardant les données
+./scripts/lab.sh down    # tout arrêter et effacer les données
+```
+
+| Dossier | Contenu |
+|---|---|
+| `src` | API |
+| `web/src` | Backend du frontend (BFF) : session, jetons, relais mTLS vers l'API |
+| `web/frontend` | Application Vue 3 et TypeScript |
+| `lab` | Parcours Playwright, source du guide |
+| `site` | Tutoriel et vues ArchiMate, publiés par `scripts/publish-site.sh` |
+| `infra` | Royaume Keycloak, schéma et droits PostgreSQL |
+
+## Principe
+
+Être sur le « bon » réseau ne donne aucun droit : chaque requête prouve l'identité de l'application **et** celle de l'utilisateur, puis est autorisée document par document.
+
+## Ce qui est vérifié à chaque requête
+
+| Principe | Mise en œuvre | Code |
+|---|---|---|
+| Aucune confiance dans le réseau | TLS 1.3 et certificat client obligatoires (mTLS) | `application.yml` |
+| Identifier l'application | URI SPIFFE du certificat, comparée à une liste blanche | `WorkloadFilter` |
+| Identifier l'utilisateur | JWT ES256 : émetteur, audience, dates, durée de vie de 5 min au plus | `SecurityConfig` |
+| Rendre un jeton volé inutilisable ailleurs | Jeton lié au certificat client (RFC 8705), liaison obligatoire | `SecurityConfig` |
+| Moindre privilège | Scope exigé du jeton **et** de l'application ; rôle SQL limité aux lignes | `SecurityConfig`, `infra/grants.sql` |
+| Décision par ressource | Habilitation, propriétaire, département | `DocumentPolicy` |
+| Refus par défaut | Toute route non déclarée est refusée | `SecurityConfig` |
+| Aucun jeton dans le navigateur | Cookie de session `HttpOnly`, jeton anti-CSRF, CSP stricte | `web/`, `SecurityConfig` |
+| Conteneurs restreints | Non root, système de fichiers en lecture seule, réseaux séparés | `compose.yml` |
+| Supposer la compromission | Base jointe en mTLS sans mot de passe ; audit JSON de chaque requête et décision | `application.yml`, `AuditFilter` |
+
+Un document que l'on n'a pas le droit de lire répond 404, comme s'il n'existait pas.
+
+## Développer l'API hors conteneur
+
+Prérequis : Java 21 (`sdk env` avec SDKMAN), Maven, Docker avec Compose (`docker compose` ou `docker-compose`), OpenSSL.
+
+```bash
+./scripts/dev-setup.sh                                         # CA, certificats, mots de passe
+docker compose --env-file ~/.zero-trust-api/.env up -d postgres keycloak
+mvn spring-boot:run                                            # API sur https://localhost:8443
+./scripts/demo.sh                                              # parcours alice / bob
+```
+
+Keycloak met une à deux minutes à démarrer la première fois. `mvn test` ne demande ni Docker ni certificats.
+
+Les secrets sont dans `~/.zero-trust-api` et non dans le projet : sous WSL, `/mnt/c` ignore les permissions
+et le pilote PostgreSQL refuse une clé privée lisible par tous. `CERTS_DIR` permet de changer d'emplacement.
+Les certificats durent 30 jours ; relancer `dev-setup.sh` les renouvelle (l'API les recharge à chaud ;
+pour les autres services, relancer `./scripts/lab.sh up`).
+
+## API
+
+| Méthode | Chemin | Scope |
+|---|---|---|
+| GET | `/api/documents?page=0&size=20`, `/api/documents/{id}` | `documents:read` |
+| POST | `/api/documents` | `documents:write` |
+| PUT, DELETE | `/api/documents/{id}` | `documents:write`, propriétaire uniquement |
+
+Corps : `{"title": "...", "content": "...", "classification": "PUBLIC|INTERNAL|CONFIDENTIAL"}`
+
+## Avant la production
+
+- **Connexion des utilisateurs** : activer la MFA dans Keycloak. Supprimer le client `documents-cli`, qui échange un mot
+  de passe contre un jeton et ne sert qu'à `scripts/demo.sh`.
+- **Sessions web** : elles sont en mémoire. Avec plusieurs instances de `web`, utiliser Spring Session.
+- **Certificats** : remplacer la CA locale par SPIRE, cert-manager ou Vault, avec des certificats de quelques heures.
+  L'API ne consulte ni CRL ni OCSP : pour bloquer une application, la retirer de la liste blanche et redémarrer.
+- **Révocation** : un jeton déjà émis reste valable jusqu'à 5 minutes.
+- **Reverse proxy** : un proxy qui termine le TLS casse le mTLS. Le laisser passer (TLS passthrough) ou revoir ce point.
+- **Keycloak** : la base embarquée `dev-file` ne convient qu'au développement.
+- **Hors périmètre** : limitation de débit, chiffrement des données au repos, envoi de l'audit vers un SIEM.

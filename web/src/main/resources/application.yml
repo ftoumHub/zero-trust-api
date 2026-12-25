@@ -1,0 +1,48 @@
+certs-dir: ${CERTS_DIR:${user.home}/.zero-trust-api}
+public-url: https://localhost:8444
+realm-public-url: https://localhost:8543/realms/zero-trust                      # vue par le navigateur
+realm-internal-url: ${IDP_INTERNAL_URL:https://localhost:8543}/realms/zero-trust # vue par ce serveur
+
+server:
+  address: ${SERVER_ADDRESS:127.0.0.1}
+  port: 8444
+  ssl:
+    bundle: web
+    enabled-protocols: TLSv1.3
+  servlet.session:
+    timeout: 15m
+    cookie:                    # seul élément remis au navigateur : illisible en JavaScript
+      name: __Host-session
+      path: /
+      http-only: true
+      secure: true
+      same-site: lax
+
+spring:
+  application.name: documents-web
+  ssl.bundle.pem.web:          # identité mTLS présentée à l'API et à Keycloak
+    keystore:
+      certificate: file:${certs-dir}/documents-web.crt
+      private-key: file:${certs-dir}/documents-web.key
+    truststore:
+      certificate: file:${certs-dir}/ca.crt
+  security.oauth2.client:
+    registration.keycloak:
+      client-id: documents-web
+      client-authentication-method: tls_client_auth # certificat, aucun secret partagé
+      authorization-grant-type: authorization_code
+      redirect-uri: ${public-url}/login/oauth2/code/keycloak
+      scope: [openid, "documents:read", "documents:write"]
+    provider.keycloak:
+      authorization-uri: ${realm-public-url}/protocol/openid-connect/auth
+      token-uri: ${realm-internal-url}/protocol/openid-connect/token
+      jwk-set-uri: ${realm-internal-url}/protocol/openid-connect/certs
+      user-name-attribute: sub
+
+logging.structured.format.console: ecs
+
+web:
+  api-url: ${API_URL:https://localhost:8443}
+  issuer: ${realm-public-url}
+  logout-url: ${realm-public-url}/protocol/openid-connect/logout
+  public-url: ${public-url}
