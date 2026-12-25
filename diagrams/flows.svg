@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 684" role="img" aria-label="Vue des flux réseau : qui ouvre une connexion vers qui, et sur quel port" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="14" fill="#1b2624">
+<title>Vue des flux réseau : qui ouvre une connexion vers qui, et sur quel port</title>
+<defs>
+<marker id="open" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M1 1l9 5l-9 5" fill="none" stroke="#1b2624" stroke-width="1.3"/></marker>
+<marker id="solid" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M1 1.500l9 4.500l-9 4.500z" fill="#1b2624"/></marker>
+<marker id="hollow" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" refX="13" refY="8" orient="auto"><path d="M1 2l12 6l-12 6z" fill="#fff" stroke="#1b2624" stroke-width="1.2"/></marker>
+<marker id="ball" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="4" refY="5" orient="auto"><circle cx="5" cy="5" r="3.500" fill="#1b2624"/></marker>
+<marker id="diamond" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="12" refX="1" refY="6" orient="auto"><path d="M1 6l7.500-4.500l7.500 4.500l-7.500 4.500z" fill="#1b2624"/></marker>
+</defs>
+<rect width="1000" height="684" fill="#fff"/>
+<rect x="355" y="10" width="420" height="455" rx="0" fill="#cbe8bd" fill-opacity=".45" stroke="#1b2624"/>
+<g transform="translate(752 17)" fill="none" stroke="#1b2624" stroke-width="1.1"><path d="M4 3.500h10l-3 9H1z"/><g fill="#1b2624"><circle cx="4" cy="3.500" r="1.800"/><circle cx="14" cy="3.500" r="1.800"/><circle cx="11" cy="12.500" r="1.800"/><circle cx="1.800" cy="12.500" r="1.800"/></g></g>
+<text x="367" y="30" text-anchor="start" font-weight="600">Réseau app, interne</text>
+<rect x="790" y="300" width="200" height="165" rx="0" fill="#cbe8bd" fill-opacity=".45" stroke="#1b2624"/>
+<g transform="translate(967 307)" fill="none" stroke="#1b2624" stroke-width="1.1"><path d="M4 3.500h10l-3 9H1z"/><g fill="#1b2624"><circle cx="4" cy="3.500" r="1.800"/><circle cx="14" cy="3.500" r="1.800"/><circle cx="11" cy="12.500" r="1.800"/><circle cx="1.800" cy="12.500" r="1.800"/></g></g>
+<text x="802" y="320" text-anchor="start" font-weight="600">Réseau data,</text>
+<text x="802" y="338" text-anchor="start" font-weight="600">interne</text>
+<rect x="355" y="490" width="635" height="140" rx="0" fill="#cbe8bd" fill-opacity=".45" stroke="#1b2624"/>
+<g transform="translate(967 497)" fill="none" stroke="#1b2624" stroke-width="1.1"><path d="M4 3.500h10l-3 9H1z"/><g fill="#1b2624"><circle cx="4" cy="3.500" r="1.800"/><circle cx="14" cy="3.500" r="1.800"/><circle cx="11" cy="12.500" r="1.800"/><circle cx="1.800" cy="12.500" r="1.800"/></g></g>
+<text x="367" y="510" text-anchor="start" font-weight="600">Réseau vault, interne et isolé</text>
+<rect x="10" y="70" width="165" height="70" rx="0" fill="#bdeaf2" stroke="#1b2624"/>
+<g transform="translate(152 77)" fill="none" stroke="#1b2624" stroke-width="1.1"><path d="M4 1h12v14H4z"/><path d="M0.500 3.500h7v3h-7zM0.500 9h7v3h-7z" fill="#bdeaf2"/></g>
+<text x="85.5" y="95.0" text-anchor="middle">Navigateur</text>
+<text x="85.5" y="112" text-anchor="middle" font-size="11.5" font-family="Consolas, Menlo, 'Liberation Mono', monospace">sans certificat</text>
+<text x="85.5" y="127" text-anchor="middle" font-size="11.5" font-family="Consolas, Menlo, 'Liberation Mono', monospace">client</text>
+<rect x="10" y="210" width="165" height="70" rx="0" fill="#bdeaf2" stroke="#1b2624"/>
+<g transform="translate(152 217)" fill="none" stroke="#1b2624" stroke-width="1.1"><path d="M4 1h12v14H4z"/><path d="M0.500 3.500h7v3h-7zM0.500 9h7v3h-7z" fill="#bdeaf2"/></g>
+<text x="85.5" y="233.5" text-anchor="middle">Client à</text>
+<text x="85.5" y="251.5" text-anchor="middle">certificat</text>
+<text x="85.5" y="268.5" text-anchor="middle" font-size="11.5" font-family="Consolas, Menlo, 'Liberation Mono', monospace">documents-cli.crt</text>
+<rect x="10" y="350" width="165" height="70" rx="0" fill="#bdeaf2" stroke="#1b2624"/>
+<g transform="translate(152 357)" fill="none" stroke="#1b2624" stroke-width="1.1"><path d="M4 1h12v14H4z"/><path d="M0.500 3.500h7v3h-7zM0.500 9h7v3h-7z" fill="#bdeaf2"/></g>
+<text x="85.5" y="375.0" text-anchor="middle">Administrateur</text>
+<text x="85.5" y="392" text-anchor="middle" font-size="11.5" font-family="Consolas, Menlo, 'Liberation Mono', monospace">sans certificat</text>
+<text x="85.5" y="407" text-anchor="middle" font-size="11.5" font-family="Consolas, Menlo, 'Liberation Mono', monospace">client</text>
+<rect x="290" y="60" width="130" height="370" rx="0" fill="#cbe8bd" stroke="#1b2624"/>
+<g transform="translate(397 67)" fill="none" stroke="#1b2624" stroke-width="1.1"><path d="M0.500 4.500h11v11h-11zM0.500 4.500l4-4h11l-4 4M15.500 0.500v11l-4 4"/></g>
+<g transform="translate(300 234) scale(0.916667)"><path fill="#169BD6" d="M9.75 13.75h-3.5v-3.5h3.5zm4-4h-3.5v-3.5h3.5zm0 8h-3.5v-3.5h3.5zm4-4h-3.5v-3.5h3.5zm-1-8h-2.5v-2.5h2.5zm-7 0h-2.5v-2.5h2.5zm-4 4h-2.5v-2.5h2.5zm0 7h-2.5v-2.5h2.5zm15 0h-2.5v-2.5h2.5zm0-7h-2.5v-2.5h2.5zM3 6.5H1.5V5H3ZM6.5 3H5V1.5h1.5zm4-1.5H9V0h1.5zm-9 9H0V9h1.5Zm19.5-4V5h1.5v1.5ZM17.5 3V1.5H19V3Zm-4-1.5V0H15v1.5zm9 9V9H24v1.5zM9.75 20.75h-2.5v-2.5h2.5zm7 0h-2.5v-2.5h2.5zM22.5 19H21v-1.5h1.5zM19 22.5h-1.5V21H19ZM15 24h-1.5v-1.5H15Zm9-9h-1.5v-1.5H24ZM1.5 19v-1.5H3V19ZM5 22.5V21h1.5v1.5zM9 24v-1.5h1.5V24Zm-9-9v-1.5h1.5V15Z"/></g>
+<text x="362.0" y="235.0" text-anchor="middle">proxy</text>
+<text x="362" y="252" text-anchor="middle" font-size="11.5" font-family="Consolas, Menlo, 'Liberation Mono', monospace">/certs/</text>
+<text x="362" y="267" text-anchor="middle" font-size="11.5" font-family="Consolas, Menlo, 'Liberation Mono', monospace">service.crt</text>
+<rect x="560" y="70" width="150" height="70" rx="0" fill="#cbe8bd" stroke="#1b2624"/>
+<g transform="translate(687 77)" fill="none" stroke="#1b2624" stroke-width="1.1"><path d="M0.500 4.500h11v11h-11zM0.500 4.500l4-4h11l-4 4M15.500 0.500v11l-4 4"/></g>
+<g transform="translate(570 94) scale(0.916667)"><path fill="#6DB33F" d="m23.693 10.7058-4.73-8.1844c-.4094-.7106-1.4166-1.2942-2.2402-1.2942H7.2725c-.819 0-1.8308.5836-2.2402 1.2942L.307 10.7058c-.4095.7106-.4095 1.873 0 2.5837l4.7252 8.189c.4094.7107 1.4166 1.2943 2.2402 1.2943h9.455c.819 0 1.826-.5836 2.2402-1.2942l4.7252-8.189c.4095-.7107.4095-1.8732 0-2.5838zM10.9763 5.7547c0-.5365.4377-.9742.9742-.9742s.9742.4377.9742.9742v5.8217c0 .5366-.4377.9742-.9742.9742s-.9742-.4376-.9742-.9742zm.9742 12.4294c-3.6427 0-6.6077-2.965-6.6077-6.6077.0047-2.0896.993-4.0521 2.6685-5.304a.8657.8657 0 0 1 1.2142.1788.8657.8657 0 0 1-.1788 1.2143c-2.1602 1.6048-2.612 4.6592-1.0072 6.8194 1.6049 2.1603 4.6593 2.612 6.8195 1.0072 1.2378-.9177 1.9673-2.372 1.9673-3.9157a4.8972 4.8972 0 0 0-1.9861-3.925c-.386-.2824-.466-.8284-.1836-1.2143.2824-.386.8283-.466 1.2143-.1835 1.6895 1.2471 2.6826 3.2238 2.6873 5.3228 0 3.6474-2.965 6.6077-6.6077 6.6077z"/></g>
+<text x="642.0" y="102.5" text-anchor="middle">web</text>
+<text x="642" y="119.5" text-anchor="middle" font-size="11.5" font-family="Consolas, Menlo, 'Liberation Mono', monospace">/certs/</text>
+<rect x="560" y="210" width="150" height="70" rx="0" fill="#cbe8bd" stroke="#1b2624"/>
+<g transform="translate(687 217)" fill="none" stroke="#1b2624" stroke-width="1.1"><path d="M0.500 4.500h11v11h-11zM0.500 4.500l4-4h11l-4 4M15.500 0.500v11l-4 4"/></g>
+<g transform="translate(570 234) scale(0.916667)"><path fill="#4D4D4D" d="m18.742 1.182-12.493.002C4.155 4.784 2.079 8.393 0 12.002c2.071 3.612 4.162 7.214 6.252 10.816l12.49-.004 3.089-5.404h2.158v-.002H24L23.996 6.59h-2.168zM8.327 4.792h2.081l1.04 1.8-3.12 5.413 3.117 5.403-1.035 1.81H8.327a2047.566 2047.566 0 0 0-4.168-7.204C5.547 9.606 6.937 7.2 8.327 4.792Zm6.241 0 2.086.003c1.393 2.405 2.78 4.813 4.166 7.222l-4.167 7.2h-2.08c-.382-.562-1.038-1.808-1.038-1.808l3.123-5.405-3.124-5.413z"/></g>
+<text x="642.0" y="242.5" text-anchor="middle">keycloak</text>
+<text x="642" y="259.5" text-anchor="middle" font-size="11.5" font-family="Consolas, Menlo, 'Liberation Mono', monospace">/certs/</text>
+<rect x="560" y="350" width="150" height="70" rx="0" fill="#cbe8bd" stroke="#1b2624"/>
+<g transform="translate(687 357)" fill="none" stroke="#1b2624" stroke-width="1.1"><path d="M0.500 4.500h11v11h-11zM0.500 4.500l4-4h11l-4 4M15.500 0.500v11l-4 4"/></g>
+<g transform="translate(570 374) scale(0.916667)"><path fill="#6DB33F" d="m23.693 10.7058-4.73-8.1844c-.4094-.7106-1.4166-1.2942-2.2402-1.2942H7.2725c-.819 0-1.8308.5836-2.2402 1.2942L.307 10.7058c-.4095.7106-.4095 1.873 0 2.5837l4.7252 8.189c.4094.7107 1.4166 1.2943 2.2402 1.2943h9.455c.819 0 1.826-.5836 2.2402-1.2942l4.7252-8.189c.4095-.7107.4095-1.8732 0-2.5838zM10.9763 5.7547c0-.5365.4377-.9742.9742-.9742s.9742.4377.9742.9742v5.8217c0 .5366-.4377.9742-.9742.9742s-.9742-.4376-.9742-.9742zm.9742 12.4294c-3.6427 0-6.6077-2.965-6.6077-6.6077.0047-2.0896.993-4.0521 2.6685-5.304a.8657.8657 0 0 1 1.2142.1788.8657.8657 0 0 1-.1788 1.2143c-2.1602 1.6048-2.612 4.6592-1.0072 6.8194 1.6049 2.1603 4.6593 2.612 6.8195 1.0072 1.2378-.9177 1.9673-2.372 1.9673-3.9157a4.8972 4.8972 0 0 0-1.9861-3.925c-.386-.2824-.466-.8284-.1836-1.2143.2824-.386.8283-.466 1.2143-.1835 1.6895 1.2471 2.6826 3.2238 2.6873 5.3228 0 3.6474-2.965 6.6077-6.6077 6.6077z"/></g>
+<text x="642.0" y="382.5" text-anchor="middle">api</text>
+<text x="642" y="399.5" text-anchor="middle" font-size="11.5" font-family="Consolas, Menlo, 'Liberation Mono', monospace">/certs/</text>
+<rect x="820" y="350" width="150" height="70" rx="0" fill="#cbe8bd" stroke="#1b2624"/>
+<g transform="translate(947 357)" fill="none" stroke="#1b2624" stroke-width="1.1"><path d="M0.500 4.500h11v11h-11zM0.500 4.500l4-4h11l-4 4M15.500 0.500v11l-4 4"/></g>
+<g transform="translate(830 374) scale(0.916667)"><path fill="#336791" d="M23.5594 14.7228a.5269.5269 0 0 0-.0563-.1191c-.139-.2632-.4768-.3418-1.0074-.2321-1.6533.3411-2.2935.1312-2.5256-.0191 1.342-2.0482 2.445-4.522 3.0411-6.8297.2714-1.0507.7982-3.5237.1222-4.7316a1.5641 1.5641 0 0 0-.1509-.235C21.6931.9086 19.8007.0248 17.5099.0005c-1.4947-.0158-2.7705.3461-3.1161.4794a9.449 9.449 0 0 0-.5159-.0816 8.044 8.044 0 0 0-1.3114-.1278c-1.1822-.0184-2.2038.2642-3.0498.8406-.8573-.3211-4.7888-1.645-7.2219.0788C.9359 2.1526.3086 3.8733.4302 6.3043c.0409.818.5069 3.334 1.2423 5.7436.4598 1.5065.9387 2.7019 1.4334 3.582.553.9942 1.1259 1.5933 1.7143 1.7895.4474.1491 1.1327.1441 1.8581-.7279.8012-.9635 1.5903-1.8258 1.9446-2.2069.4351.2355.9064.3625 1.39.3772a.0569.0569 0 0 0 .0004.0041 11.0312 11.0312 0 0 0-.2472.3054c-.3389.4302-.4094.5197-1.5002.7443-.3102.064-1.1344.2339-1.1464.8115-.0025.1224.0329.2309.0919.3268.2269.4231.9216.6097 1.015.6331 1.3345.3335 2.5044.092 3.3714-.6787-.017 2.231.0775 4.4174.3454 5.0874.2212.5529.7618 1.9045 2.4692 1.9043.2505 0 .5263-.0291.8296-.0941 1.7819-.3821 2.5557-1.1696 2.855-2.9059.1503-.8707.4016-2.8753.5388-4.1012.0169-.0703.0357-.1207.057-.1362.0007-.0005.0697-.0471.4272.0307a.3673.3673 0 0 0 .0443.0068l.2539.0223.0149.001c.8468.0384 1.9114-.1426 2.5312-.4308.6438-.2988 1.8057-1.0323 1.5951-1.6698zM2.371 11.8765c-.7435-2.4358-1.1779-4.8851-1.2123-5.5719-.1086-2.1714.4171-3.6829 1.5623-4.4927 1.8367-1.2986 4.8398-.5408 6.108-.13-.0032.0032-.0066.0061-.0098.0094-2.0238 2.044-1.9758 5.536-1.9708 5.7495-.0002.0823.0066.1989.0162.3593.0348.5873.0996 1.6804-.0735 2.9184-.1609 1.1504.1937 2.2764.9728 3.0892.0806.0841.1648.1631.2518.2374-.3468.3714-1.1004 1.1926-1.9025 2.1576-.5677.6825-.9597.5517-1.0886.5087-.3919-.1307-.813-.5871-1.2381-1.3223-.4796-.839-.9635-2.0317-1.4155-3.5126zm6.0072 5.0871c-.1711-.0428-.3271-.1132-.4322-.1772.0889-.0394.2374-.0902.4833-.1409 1.2833-.2641 1.4815-.4506 1.9143-1.0002.0992-.126.2116-.2687.3673-.4426a.3549.3549 0 0 0 .0737-.1298c.1708-.1513.2724-.1099.4369-.0417.156.0646.3078.26.3695.4752.0291.1016.0619.2945-.0452.4444-.9043 1.2658-2.2216 1.2494-3.1676 1.0128zm2.094-3.988-.0525.141c-.133.3566-.2567.6881-.3334 1.003-.6674-.0021-1.3168-.2872-1.8105-.8024-.6279-.6551-.9131-1.5664-.7825-2.5004.1828-1.3079.1153-2.4468.079-3.0586-.005-.0857-.0095-.1607-.0122-.2199.2957-.2621 1.6659-.9962 2.6429-.7724.4459.1022.7176.4057.8305.928.5846 2.7038.0774 3.8307-.3302 4.7363-.084.1866-.1633.3629-.2311.5454zm7.3637 4.5725c-.0169.1768-.0358.376-.0618.5959l-.146.4383a.3547.3547 0 0 0-.0182.1077c-.0059.4747-.054.6489-.115.8693-.0634.2292-.1353.4891-.1794 1.0575-.11 1.4143-.8782 2.2267-2.4172 2.5565-1.5155.3251-1.7843-.4968-2.0212-1.2217a6.5824 6.5824 0 0 0-.0769-.2266c-.2154-.5858-.1911-1.4119-.1574-2.5551.0165-.5612-.0249-1.9013-.3302-2.6462.0044-.2932.0106-.5909.019-.8918a.3529.3529 0 0 0-.0153-.1126 1.4927 1.4927 0 0 0-.0439-.208c-.1226-.4283-.4213-.7866-.7797-.9351-.1424-.059-.4038-.1672-.7178-.0869.067-.276.1831-.5875.309-.9249l.0529-.142c.0595-.16.134-.3257.213-.5012.4265-.9476 1.0106-2.2453.3766-5.1772-.2374-1.0981-1.0304-1.6343-2.2324-1.5098-.7207.0746-1.3799.3654-1.7088.5321a5.6716 5.6716 0 0 0-.1958.1041c.0918-1.1064.4386-3.1741 1.7357-4.4823a4.0306 4.0306 0 0 1 .3033-.276.3532.3532 0 0 0 .1447-.0644c.7524-.5706 1.6945-.8506 2.802-.8325.4091.0067.8017.0339 1.1742.081 1.939.3544 3.2439 1.4468 4.0359 2.3827.8143.9623 1.2552 1.9315 1.4312 2.4543-1.3232-.1346-2.2234.1268-2.6797.779-.9926 1.4189.543 4.1729 1.2811 5.4964.1353.2426.2522.4522.2889.5413.2403.5825.5515.9713.7787 1.2552.0696.087.1372.1714.1885.245-.4008.1155-1.1208.3825-1.0552 1.717-.0123.1563-.0423.4469-.0834.8148-.0461.2077-.0702.4603-.0994.7662zm.8905-1.6211c-.0405-.8316.2691-.9185.5967-1.0105a2.8566 2.8566 0 0 0 .135-.0406 1.202 1.202 0 0 0 .1342.103c.5703.3765 1.5823.4213 3.0068.1344-.2016.1769-.5189.3994-.9533.6011-.4098.1903-1.0957.333-1.7473.3636-.7197.0336-1.0859-.0807-1.1721-.151zm.5695-9.2712c-.0059.3508-.0542.6692-.1054 1.0017-.055.3576-.112.7274-.1264 1.1762-.0142.4368.0404.8909.0932 1.3301.1066.887.216 1.8003-.2075 2.7014a3.5272 3.5272 0 0 1-.1876-.3856c-.0527-.1276-.1669-.3326-.3251-.6162-.6156-1.1041-2.0574-3.6896-1.3193-4.7446.3795-.5427 1.3408-.5661 2.1781-.463zm.2284 7.0137a12.3762 12.3762 0 0 0-.0853-.1074l-.0355-.0444c.7262-1.1995.5842-2.3862.4578-3.4385-.0519-.4318-.1009-.8396-.0885-1.2226.0129-.4061.0666-.7543.1185-1.0911.0639-.415.1288-.8443.1109-1.3505.0134-.0531.0188-.1158.0118-.1902-.0457-.4855-.5999-1.938-1.7294-3.253-.6076-.7073-1.4896-1.4972-2.6889-2.0395.5251-.1066 1.2328-.2035 2.0244-.1859 2.0515.0456 3.6746.8135 4.8242 2.2824a.908.908 0 0 1 .0667.1002c.7231 1.3556-.2762 6.2751-2.9867 10.5405zm-8.8166-6.1162c-.025.1794-.3089.4225-.6211.4225a.5821.5821 0 0 1-.0809-.0056c-.1873-.026-.3765-.144-.5059-.3156-.0458-.0605-.1203-.178-.1055-.2844.0055-.0401.0261-.0985.0925-.1488.1182-.0894.3518-.1226.6096-.0867.3163.0441.6426.1938.6113.4186zm7.9305-.4114c.0111.0792-.049.201-.1531.3102-.0683.0717-.212.1961-.4079.2232a.5456.5456 0 0 1-.075.0052c-.2935 0-.5414-.2344-.5607-.3717-.024-.1765.2641-.3106.5611-.352.297-.0414.6111.0088.6356.1851z"/></g>
+<text x="902.0" y="382.5" text-anchor="middle">postgres</text>
+<text x="902" y="399.5" text-anchor="middle" font-size="11.5" font-family="Consolas, Menlo, 'Liberation Mono', monospace">/tls/</text>
+<rect x="420" y="540" width="150" height="70" rx="0" fill="#cbe8bd" stroke="#1b2624"/>
+<g transform="translate(547 547)" fill="none" stroke="#1b2624" stroke-width="1.1"><path d="M0.500 4.500h11v11h-11zM0.500 4.500l4-4h11l-4 4M15.500 0.500v11l-4 4"/></g>
+<g transform="translate(430 564) scale(0.916667)"><path fill="#000000" d="M0 0l11.955 24L24 0zm13.366 4.827h1.393v1.38h-1.393zm-2.77 5.569H9.22V8.993h1.389zm0-2.087H9.22V6.906h1.389zm0-2.086H9.22V4.819h1.389zm2.087 6.263h-1.377V11.08h1.388zm0-2.09h-1.377V8.993h1.388zm0-2.087h-1.377V6.906h1.388zm0-2.086h-1.377V4.819h1.388zm.683.683h1.393v1.389h-1.393zm0 3.475V8.993h1.389v1.388Z"/></g>
+<text x="502.0" y="572.5" text-anchor="middle">Cinq agents</text>
+<text x="502" y="589.5" text-anchor="middle" font-size="11.5" font-family="Consolas, Menlo, 'Liberation Mono', monospace">/bootstrap/</text>
+<rect x="820" y="540" width="150" height="70" rx="0" fill="#cbe8bd" stroke="#1b2624"/>
+<g transform="translate(947 547)" fill="none" stroke="#1b2624" stroke-width="1.1"><path d="M0.500 4.500h11v11h-11zM0.500 4.500l4-4h11l-4 4M15.500 0.500v11l-4 4"/></g>
+<g transform="translate(830 564) scale(0.916667)"><path fill="#000000" d="M0 0l11.955 24L24 0zm13.366 4.827h1.393v1.38h-1.393zm-2.77 5.569H9.22V8.993h1.389zm0-2.087H9.22V6.906h1.389zm0-2.086H9.22V4.819h1.389zm2.087 6.263h-1.377V11.08h1.388zm0-2.09h-1.377V8.993h1.388zm0-2.087h-1.377V6.906h1.388zm0-2.086h-1.377V4.819h1.388zm.683.683h1.393v1.389h-1.393zm0 3.475V8.993h1.389v1.388Z"/></g>
+<text x="902.0" y="572.5" text-anchor="middle">vault</text>
+<text x="902" y="589.5" text-anchor="middle" font-size="11.5" font-family="Consolas, Menlo, 'Liberation Mono', monospace">/tls/</text>
+<polyline points="175,105 290,105" fill="none" stroke="#1b2624" stroke-width="1.3" marker-end="url(#solid)" stroke-dasharray="7 4"/>
+<rect x="201.7" y="97" width="61.6" height="16" fill="#fff"/>
+<text x="232.5" y="109" text-anchor="middle" font-size="12.5">1 : 8443</text>
+<polyline points="175,245 290,245" fill="none" stroke="#1b2624" stroke-width="1.3" marker-end="url(#solid)" stroke-dasharray="7 4"/>
+<rect x="201.7" y="237" width="61.6" height="16" fill="#fff"/>
+<text x="232.5" y="249" text-anchor="middle" font-size="12.5">2 : 8443</text>
+<polyline points="175,385 290,385" fill="none" stroke="#1b2624" stroke-width="1.3" marker-end="url(#solid)" stroke-dasharray="7 4"/>
+<rect x="201.7" y="377" width="61.6" height="16" fill="#fff"/>
+<text x="232.5" y="389" text-anchor="middle" font-size="12.5">3 : 9443</text>
+<polyline points="420,105 560,105" fill="none" stroke="#1b2624" stroke-width="1.3" marker-end="url(#solid)" stroke-dasharray="7 4"/>
+<rect x="459.2" y="97" width="61.6" height="16" fill="#fff"/>
+<text x="490" y="109" text-anchor="middle" font-size="12.5">4 : 8444</text>
+<polyline points="420,245 560,245" fill="none" stroke="#1b2624" stroke-width="1.3" marker-end="url(#solid)" stroke-dasharray="7 4"/>
+<rect x="459.2" y="237" width="61.6" height="16" fill="#fff"/>
+<text x="490" y="249" text-anchor="middle" font-size="12.5">5 : 8543</text>
+<polyline points="420,385 560,385" fill="none" stroke="#1b2624" stroke-width="1.3" marker-end="url(#solid)" stroke-dasharray="7 4"/>
+<rect x="459.2" y="377" width="61.6" height="16" fill="#fff"/>
+<text x="490" y="389" text-anchor="middle" font-size="12.5">6 : 8443</text>
+<polyline points="635,140 635,210" fill="none" stroke="#1b2624" stroke-width="1.3" marker-end="url(#solid)" stroke-dasharray="7 4"/>
+<rect x="604.2" y="167" width="61.6" height="16" fill="#fff"/>
+<text x="635" y="179" text-anchor="middle" font-size="12.5">7 : 8543</text>
+<polyline points="635,350 635,280" fill="none" stroke="#1b2624" stroke-width="1.3" marker-end="url(#solid)" stroke-dasharray="7 4"/>
+<rect x="604.2" y="307" width="61.6" height="16" fill="#fff"/>
+<text x="635" y="319" text-anchor="middle" font-size="12.5">8 : 8543</text>
+<polyline points="710,105 742,105 742,365 710,365" fill="none" stroke="#1b2624" stroke-width="1.3" marker-end="url(#solid)" stroke-dasharray="7 4"/>
+<rect x="711.2" y="164" width="61.6" height="16" fill="#fff"/>
+<text x="742" y="176" text-anchor="middle" font-size="12.5">9 : 8443</text>
+<polyline points="710,395 820,395" fill="none" stroke="#1b2624" stroke-width="1.3" marker-end="url(#solid)" stroke-dasharray="7 4"/>
+<rect x="730.85" y="387" width="68.3" height="16" fill="#fff"/>
+<text x="765" y="399" text-anchor="middle" font-size="12.5">10 : 5432</text>
+<polyline points="570,575 820,575" fill="none" stroke="#1b2624" stroke-width="1.3" marker-end="url(#solid)" stroke-dasharray="7 4"/>
+<rect x="660.85" y="567" width="68.3" height="16" fill="#fff"/>
+<text x="695" y="579" text-anchor="middle" font-size="12.5">11 : 8200</text>
+<line x1="0" x2="1000" y1="644" y2="644" stroke="#d5dcd9"/>
+<line x1="12" y1="664" x2="56" y2="664" stroke="#1b2624" stroke-width="1.3" marker-end="url(#solid)" stroke-dasharray="7 4"/><text x="64" y="668" font-size="12.5">Flux</text>
+</svg>

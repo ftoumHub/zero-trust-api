@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aller vers la production · Application zero-trust</title>
+<meta name="description" content="Tutoriel étape par étape : mTLS, jetons liés, autorisation par document, avec Spring Boot, Vue, Keycloak et des vues ArchiMate.">
+<link rel="stylesheet" href="style.css">
+<script src="site.js" defer></script>
+</head>
+<body class="step">
+<header>
+<a class="name" href="index.html">Application zero-trust</a>
+<details class="menu"><summary>Sommaire</summary><nav class="summary" aria-label="Sommaire"><section><h2>Découvrir</h2><ol start="1"><li><a href="pourquoi.html">Comprendre l'objectif</a></li><li><a href="ensemble.html">Voir le système dans son ensemble</a></li><li><a href="briques.html">Connaître chaque brique</a></li><li><a href="lancer.html">Lancer le projet</a></li></ol></section><section><h2>Vérifier chaque requête</h2><ol start="5"><li><a href="identites.html">Donner une identité à chaque application</a></li><li><a href="mtls.html">Exiger un certificat à chaque connexion</a></li><li><a href="jeton.html">Valider l'utilisateur et lier son jeton</a></li><li><a href="role.html">Réserver l'écriture à un rôle</a></li><li><a href="decision.html">Décider document par document</a></li><li><a href="code.html">Suivre le rôle dans le code</a></li></ol></section><section><h2>Protéger l'ensemble</h2><ol start="11"><li><a href="infrastructure.html">Cloisonner l'infrastructure</a></li><li><a href="entree.html">Placer une entrée unique</a></li><li><a href="certificats.html">Confier les certificats à Vault</a></li><li><a href="flux.html">Cartographier les flux réseau</a></li><li><a href="frontend.html">Ajouter un frontend sans exposer de jeton</a></li></ol></section><section><h2>Voir et essayer</h2><ol start="16"><li><a href="activites.html">Suivre les échanges pas à pas</a></li><li><a href="utiliser.html">Utiliser l'application</a></li><li><a href="attaquer.html">Essayer de contourner les contrôles</a></li></ol></section><section><h2>Continuer</h2><ol start="19"><li><a href="exploiter.html">Entretenir l'installation</a></li><li><a href="production.html" aria-current="page">Aller vers la production</a></li><li><a href="ressources.html">Approfondir chaque technologie</a></li></ol></section></nav></details>
+<a href="https://github.com/ftoumHub/zero-trust-api">Code source</a>
+</header>
+<main>
+<h1><span>20.</span> Aller vers la production</h1>
+<section class="panel" id="production"><div class="row wide"><div><p>Ce projet est un lab : il montre les mécanismes, il ne remplace pas une plateforme. Voici ce qui l'en sépare.</p><p>Commencez par la MFA et le retrait de <code>documents-cli</code>, le client de démonstration qui échange un mot de passe contre un jeton. Gardez aussi en tête deux limites : un jeton déjà émis reste valable jusqu'à cinq minutes, et il n'y a pas de liste de révocation : un certificat de service volé reste utilisable jusqu'à 24 heures.</p><p>Pour continuer, parcourez le <a href="https://github.com/ftoumHub/zero-trust-api/blob/main/docs/LAB.md">guide illustré complet</a> ou le <a href="https://github.com/ftoumHub/zero-trust-api">code source</a>.</p></div><div><figure class="diagram"><a href="diagrams/roadmap.svg" title="Ouvrir le schéma entier"><img src="diagrams/roadmap.svg" width="940" height="374" alt="Vue de migration : du lab à la production"></a><figcaption>Cinq chantiers, indépendants les uns des autres, mènent du lab à une exploitation réelle.</figcaption></figure></div></div></section>
+<nav class="pager" aria-label="Page précédente et suivante"><a rel="prev" href="exploiter.html"><b>Précédent</b> <span>Entretenir l'installation</span></a><a rel="next" href="ressources.html"><b>Suivant</b> <span>Approfondir chaque technologie</span></a></nav>
+</main>
+</body>
+</html>

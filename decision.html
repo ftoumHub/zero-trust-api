@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Décider document par document · Application zero-trust</title>
+<meta name="description" content="Tutoriel étape par étape : mTLS, jetons liés, autorisation par document, avec Spring Boot, Vue, Keycloak et des vues ArchiMate.">
+<link rel="stylesheet" href="style.css">
+<script src="site.js" defer></script>
+</head>
+<body class="step">
+<header>
+<a class="name" href="index.html">Application zero-trust</a>
+<details class="menu"><summary>Sommaire</summary><nav class="summary" aria-label="Sommaire"><section><h2>Découvrir</h2><ol start="1"><li><a href="pourquoi.html">Comprendre l'objectif</a></li><li><a href="ensemble.html">Voir le système dans son ensemble</a></li><li><a href="briques.html">Connaître chaque brique</a></li><li><a href="lancer.html">Lancer le projet</a></li></ol></section><section><h2>Vérifier chaque requête</h2><ol start="5"><li><a href="identites.html">Donner une identité à chaque application</a></li><li><a href="mtls.html">Exiger un certificat à chaque connexion</a></li><li><a href="jeton.html">Valider l'utilisateur et lier son jeton</a></li><li><a href="role.html">Réserver l'écriture à un rôle</a></li><li><a href="decision.html" aria-current="page">Décider document par document</a></li><li><a href="code.html">Suivre le rôle dans le code</a></li></ol></section><section><h2>Protéger l'ensemble</h2><ol start="11"><li><a href="infrastructure.html">Cloisonner l'infrastructure</a></li><li><a href="entree.html">Placer une entrée unique</a></li><li><a href="certificats.html">Confier les certificats à Vault</a></li><li><a href="flux.html">Cartographier les flux réseau</a></li><li><a href="frontend.html">Ajouter un frontend sans exposer de jeton</a></li></ol></section><section><h2>Voir et essayer</h2><ol start="16"><li><a href="activites.html">Suivre les échanges pas à pas</a></li><li><a href="utiliser.html">Utiliser l'application</a></li><li><a href="attaquer.html">Essayer de contourner les contrôles</a></li></ol></section><section><h2>Continuer</h2><ol start="19"><li><a href="exploiter.html">Entretenir l'installation</a></li><li><a href="production.html">Aller vers la production</a></li><li><a href="ressources.html">Approfondir chaque technologie</a></li></ol></section></nav></details>
+<a href="https://github.com/ftoumHub/zero-trust-api">Code source</a>
+</header>
+<main>
+<h1><span>9.</span> Décider document par document</h1>
+<nav class="tabs" aria-label="Dans cette page"><a href="#decision">Les contrôles</a><a href="#la-regle">La règle</a><a href="#qui-peut-quoi">Qui peut quoi</a></nav>
+<section class="panel" id="decision"><h2>Les contrôles</h2><div class="row wide"><div><p>Savoir qui appelle ne dit pas ce qu'il peut lire. La dernière décision dépend du document lui-même.</p></div><div><figure class="diagram"><a href="diagrams/decision.svg" title="Ouvrir le schéma entier"><img src="diagrams/decision.svg" width="940" height="484" alt="Vue de processus : les contrôles traversés par une requête"></a><figcaption>Une requête doit franchir toutes les étapes. Un échec, à n'importe laquelle, arrête tout.</figcaption></figure></div></div></section>
+<section class="panel" id="la-regle"><h2>La règle</h2><div class="row"><div><p>Toute la règle tient dans une méthode, facile à relire et à tester :</p></div><div><figure class="code"><figcaption><a href="https://github.com/ftoumHub/zero-trust-api/blob/main/src/main/java/com/example/zerotrust/document/DocumentPolicy.java#L42-L52">src/main/java/com/example/zerotrust/document/DocumentPolicy.java</a></figcaption><pre tabindex="0"><code>static String denialReason(Subject subject, Action action, Document document) {
+    if (!clearedFor(subject).contains(document.classification())) {
+        return &quot;insufficient-clearance&quot;;
+    }
+    boolean owner = subject.id().equals(document.ownerId());
+    return switch (action) {
+        case READ -&gt; owner
+                || document.classification() != Classification.CONFIDENTIAL
+                || (subject.department() != null &amp;&amp; subject.department().equals(document.department()))
+                ? null : &quot;no-need-to-know&quot;;
+        case CREATE, UPDATE, DELETE -&gt; owner ? null : &quot;not-owner&quot;;</code></pre></figure></div></div>
+<div class="prose"><p>La liste des documents est filtrée en SQL, donc la règle existe à deux endroits. Un test compare les deux versions sur toutes les combinaisons d'utilisateurs et de documents pour qu'elles ne divergent pas.</p></div></section>
+<section class="panel" id="qui-peut-quoi"><h2>Qui peut quoi</h2><div class="row alone"><div><div class="table"><table>
+<tr><th>Document confidentiel d'alice</th><th>alice</th><th>carol, finance, CONFIDENTIAL</th><th>bob, it, INTERNAL</th></tr>
+<tr><td>Lire</td><td>oui</td><td>oui, même département</td><td>non</td></tr>
+<tr><td>Modifier ou supprimer</td><td>oui</td><td>non</td><td>non</td></tr>
+</table></div></div></div>
+<div class="prose"><p>Quand la lecture est interdite, l'API répond 404 et non 403 : répondre « interdit » révélerait que le document existe.</p></div></section>
+<nav class="pager" aria-label="Page précédente et suivante"><a rel="prev" href="role.html#role-scope-ou-attribut"><b>Précédent</b> <span>Réserver l'écriture à un rôle</span></a><a rel="next" href="code.html"><b>Suivant</b> <span>Suivre le rôle dans le code</span></a></nav>
+</main>
+</body>
+</html>

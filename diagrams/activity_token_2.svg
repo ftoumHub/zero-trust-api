@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 387" role="img" aria-label="Activité : renouveler le jeton d&#x27;accès" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="14" fill="#1b2624">
+<title>Activité : renouveler le jeton d&#x27;accès</title>
+<defs>
+<marker id="open" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M1 1l9 5l-9 5" fill="none" stroke="#1b2624" stroke-width="1.3"/></marker>
+<marker id="solid" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M1 1.500l9 4.500l-9 4.500z" fill="#1b2624"/></marker>
+<marker id="hollow" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" refX="13" refY="8" orient="auto"><path d="M1 2l12 6l-12 6z" fill="#fff" stroke="#1b2624" stroke-width="1.2"/></marker>
+<marker id="ball" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="4" refY="5" orient="auto"><circle cx="5" cy="5" r="3.500" fill="#1b2624"/></marker>
+<marker id="diamond" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="12" refX="1" refY="6" orient="auto"><path d="M1 6l7.500-4.500l7.500 4.500l-7.500 4.500z" fill="#1b2624"/></marker>
+</defs><defs><marker id="red" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M1 1.500l9 4.500l-9 4.500z" fill="#b3261e"/></marker></defs>
+<rect width="980" height="387" fill="#fff"/>
+<clipPath id="part"><rect y="385" width="980" height="293"/></clipPath><g transform="translate(0 -337)"><g clip-path="url(#part)"><rect x="26" y="0" width="318" height="1021" fill="#fff" stroke="#b9c6c1"/>
+<rect x="344" y="0" width="318" height="1021" fill="#f3f7f5" stroke="#b9c6c1"/>
+<rect x="662" y="0" width="318" height="1021" fill="#fff" stroke="#b9c6c1"/>
+<circle cx="185" cy="72" r="9" fill="#1b2624"/>
+<polyline points="185,81 185,116" fill="none" stroke="#1b2624" stroke-width="1.3" marker-end="url(#solid)"/>
+<polyline points="185,166 185,206" fill="none" stroke="#1b2624" stroke-width="1.3" marker-end="url(#solid)"/>
+<polyline points="185,279 185,319" fill="none" stroke="#1b2624" stroke-width="1.3" marker-end="url(#solid)"/>
+<polyline points="185,369 185,409" fill="none" stroke="#1b2624" stroke-width="1.3" marker-end="url(#solid)"/>
+<polyline points="185,459 185,484 503,484 503,499" fill="none" stroke="#1b2624" stroke-width="1.3" marker-end="url(#solid)"/>
+<polyline points="503,572 503,612" fill="none" stroke="#1b2624" stroke-width="1.3" marker-end="url(#solid)"/>
+<polyline points="503,662 503,702" fill="none" stroke="#1b2624" stroke-width="1.3" marker-end="url(#solid)"/>
+<polyline points="503,735 503,760 185,760 185,775" fill="none" stroke="#1b2624" stroke-width="1.3" marker-end="url(#solid)"/>
+<polyline points="185,808 185,848" fill="none" stroke="#1b2624" stroke-width="1.3" marker-end="url(#solid)"/>
+<polyline points="185,881 185,906 821,906 821,921" fill="none" stroke="#1b2624" stroke-width="1.3" marker-end="url(#solid)"/>
+<polyline points="821,971 821,993" fill="none" stroke="#1b2624" stroke-width="1.3" marker-end="url(#solid)"/>
+<circle cx="821" cy="1003" r="10" fill="#fff" stroke="#1b2624" stroke-width="1.5"/><circle cx="821" cy="1003" r="5.5" fill="#1b2624"/>
+<rect x="39" y="116" width="292" height="50" rx="12" fill="#e3f1fb" stroke="#1b2624"/>
+<text x="185" y="137" text-anchor="middle" font-size="13.5">Recevoir une requête d&#x27;une session</text>
+<text x="185" y="154" text-anchor="middle" font-size="13.5">ouverte</text>
+<rect x="39" y="206" width="292" height="33" rx="12" fill="#fff6d6" stroke="#1b2624"/>
+<text x="185" y="227" text-anchor="middle" font-size="13.5">Le jeton est encore valable ?</text>
+<path d="M185 239V251" stroke="#1b2624" stroke-width="1.3"/>
+<path d="M185 251l16 14l-16 14l-16 -14z" fill="#fff6d6" stroke="#1b2624" stroke-width="1.3"/>
+<text x="177" y="291" text-anchor="end" font-size="12">non</text>
+<text x="212" y="259" text-anchor="middle" font-size="12">oui</text>
+<polyline points="201,265 338,265 338,864.5 331,864.5" fill="none" stroke="#1b2624" stroke-width="1.3" marker-end="url(#solid)"/>
+<rect x="39" y="319" width="292" height="50" rx="12" fill="#e3f1fb" stroke="#1b2624"/>
+<text x="185" y="340" text-anchor="middle" font-size="13.5">Reprendre le certificat auquel le</text>
+<text x="185" y="357" text-anchor="middle" font-size="13.5">jeton est lié</text>
+<rect x="39" y="409" width="292" height="50" rx="12" fill="#e3f1fb" stroke="#1b2624"/>
+<text x="185" y="430" text-anchor="middle" font-size="13.5">Demander un nouveau jeton avec ce</text>
+<text x="185" y="447" text-anchor="middle" font-size="13.5">certificat</text>
+<rect x="357" y="499" width="292" height="33" rx="12" fill="#fff6d6" stroke="#1b2624"/>
+<text x="503" y="520" text-anchor="middle" font-size="13.5">Session et compte toujours actifs ?</text>
+<path d="M503 532V544" stroke="#1b2624" stroke-width="1.3"/>
+<path d="M503 544l16 14l-16 14l-16 -14z" fill="#fff6d6" stroke="#1b2624" stroke-width="1.3"/>
+<text x="495" y="584" text-anchor="end" font-size="12">oui</text>
+<text x="530" y="552" text-anchor="middle" font-size="12">non</text>
+<polyline points="519,558 544,558" fill="none" stroke="#b3261e" stroke-width="1.3" marker-end="url(#red)"/>
+<circle cx="553" cy="558" r="9" fill="#fff" stroke="#b3261e" stroke-width="1.6"/><path d="M547 552l12 12m0 -12l-12 12" stroke="#b3261e" stroke-width="1.6"/>
+<text x="566" y="563" text-anchor="start" font-size="12.5" font-weight="600" fill="#b3261e">401</text>
+<rect x="357" y="612" width="292" height="50" rx="12" fill="#e3f1fb" stroke="#1b2624"/>
+<text x="503" y="633" text-anchor="middle" font-size="13.5">Relire les rôles, le département et</text>
+<text x="503" y="650" text-anchor="middle" font-size="13.5">l&#x27;habilitation</text>
+<rect x="357" y="702" width="292" height="33" rx="12" fill="#e3f1fb" stroke="#1b2624"/>
+<text x="503" y="723" text-anchor="middle" font-size="13.5">Émettre un jeton de 5 minutes</text>
+<rect x="39" y="775" width="292" height="33" rx="12" fill="#e3f1fb" stroke="#1b2624"/>
+<text x="185" y="796" text-anchor="middle" font-size="13.5">Remplacer l&#x27;ancien jeton en session</text>
+<rect x="39" y="848" width="292" height="33" rx="12" fill="#e3f1fb" stroke="#1b2624"/>
+<text x="185" y="869" text-anchor="middle" font-size="13.5">Appeler l&#x27;API</text>
+<rect x="675" y="921" width="292" height="50" rx="12" fill="#e3f1fb" stroke="#1b2624"/>
+<text x="821" y="942" text-anchor="middle" font-size="13.5">Décider avec les droits inscrits dans</text>
+<text x="821" y="959" text-anchor="middle" font-size="13.5">le jeton</text></g></g>
+<rect x="26" y="0" width="318" height="48" fill="#dde8e4" stroke="#b9c6c1"/>
+<g transform="translate(159.3 13) scale(0.916667)"><path fill="#6DB33F" d="m23.693 10.7058-4.73-8.1844c-.4094-.7106-1.4166-1.2942-2.2402-1.2942H7.2725c-.819 0-1.8308.5836-2.2402 1.2942L.307 10.7058c-.4095.7106-.4095 1.873 0 2.5837l4.7252 8.189c.4094.7107 1.4166 1.2943 2.2402 1.2943h9.455c.819 0 1.826-.5836 2.2402-1.2942l4.7252-8.189c.4095-.7107.4095-1.8732 0-2.5838zM10.9763 5.7547c0-.5365.4377-.9742.9742-.9742s.9742.4377.9742.9742v5.8217c0 .5366-.4377.9742-.9742.9742s-.9742-.4376-.9742-.9742zm.9742 12.4294c-3.6427 0-6.6077-2.965-6.6077-6.6077.0047-2.0896.993-4.0521 2.6685-5.304a.8657.8657 0 0 1 1.2142.1788.8657.8657 0 0 1-.1788 1.2143c-2.1602 1.6048-2.612 4.6592-1.0072 6.8194 1.6049 2.1603 4.6593 2.612 6.8195 1.0072 1.2378-.9177 1.9673-2.372 1.9673-3.9157a4.8972 4.8972 0 0 0-1.9861-3.925c-.386-.2824-.466-.8284-.1836-1.2143.2824-.386.8283-.466 1.2143-.1835 1.6895 1.2471 2.6826 3.2238 2.6873 5.3228 0 3.6474-2.965 6.6077-6.6077 6.6077z"/></g>
+<text x="199" y="29.0" text-anchor="middle" font-weight="600">web</text>
+<rect x="344" y="0" width="318" height="48" fill="#dde8e4" stroke="#b9c6c1"/>
+<g transform="translate(457.8 13) scale(0.916667)"><path fill="#4D4D4D" d="m18.742 1.182-12.493.002C4.155 4.784 2.079 8.393 0 12.002c2.071 3.612 4.162 7.214 6.252 10.816l12.49-.004 3.089-5.404h2.158v-.002H24L23.996 6.59h-2.168zM8.327 4.792h2.081l1.04 1.8-3.12 5.413 3.117 5.403-1.035 1.81H8.327a2047.566 2047.566 0 0 0-4.168-7.204C5.547 9.606 6.937 7.2 8.327 4.792Zm6.241 0 2.086.003c1.393 2.405 2.78 4.813 4.166 7.222l-4.167 7.2h-2.08c-.382-.562-1.038-1.808-1.038-1.808l3.123-5.405-3.124-5.413z"/></g>
+<text x="517" y="29.0" text-anchor="middle" font-weight="600">Keycloak</text>
+<rect x="662" y="0" width="318" height="48" fill="#dde8e4" stroke="#b9c6c1"/>
+<g transform="translate(795.3 13) scale(0.916667)"><path fill="#6DB33F" d="m23.693 10.7058-4.73-8.1844c-.4094-.7106-1.4166-1.2942-2.2402-1.2942H7.2725c-.819 0-1.8308.5836-2.2402 1.2942L.307 10.7058c-.4095.7106-.4095 1.873 0 2.5837l4.7252 8.189c.4094.7107 1.4166 1.2943 2.2402 1.2943h9.455c.819 0 1.826-.5836 2.2402-1.2942l4.7252-8.189c.4095-.7107.4095-1.8732 0-2.5838zM10.9763 5.7547c0-.5365.4377-.9742.9742-.9742s.9742.4377.9742.9742v5.8217c0 .5366-.4377.9742-.9742.9742s-.9742-.4376-.9742-.9742zm.9742 12.4294c-3.6427 0-6.6077-2.965-6.6077-6.6077.0047-2.0896.993-4.0521 2.6685-5.304a.8657.8657 0 0 1 1.2142.1788.8657.8657 0 0 1-.1788 1.2143c-2.1602 1.6048-2.612 4.6592-1.0072 6.8194 1.6049 2.1603 4.6593 2.612 6.8195 1.0072 1.2378-.9177 1.9673-2.372 1.9673-3.9157a4.8972 4.8972 0 0 0-1.9861-3.925c-.386-.2824-.466-.8284-.1836-1.2143.2824-.386.8283-.466 1.2143-.1835 1.6895 1.2471 2.6826 3.2238 2.6873 5.3228 0 3.6474-2.965 6.6077-6.6077 6.6077z"/></g>
+<text x="835" y="29.0" text-anchor="middle" font-weight="600">api</text>
+<g font-size="12.5"><circle cx="20" cy="365" r="7" fill="#1b2624"/><text x="34" y="369">Début</text><circle cx="104" cy="365" r="8" fill="#fff" stroke="#1b2624"/><circle cx="104" cy="365" r="4.5" fill="#1b2624"/><text x="118" y="369">Fin normale</text><circle cx="222" cy="365" r="8" fill="#fff" stroke="#b3261e" stroke-width="1.5"/><path d="M217 360l10 10m0 -10l-10 10" stroke="#b3261e" stroke-width="1.5"/><text x="236" y="369">Refus : l'échange s'arrête</text><path d="M414 356l10 9l-10 9l-10 -9z" fill="#fff6d6" stroke="#1b2624"/><text x="430" y="369">Décision</text></g>
+</svg>

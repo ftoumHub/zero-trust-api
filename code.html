@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Suivre le rôle dans le code · Application zero-trust</title>
+<meta name="description" content="Tutoriel étape par étape : mTLS, jetons liés, autorisation par document, avec Spring Boot, Vue, Keycloak et des vues ArchiMate.">
+<link rel="stylesheet" href="style.css">
+<script src="site.js" defer></script>
+</head>
+<body class="step">
+<header>
+<a class="name" href="index.html">Application zero-trust</a>
+<details class="menu"><summary>Sommaire</summary><nav class="summary" aria-label="Sommaire"><section><h2>Découvrir</h2><ol start="1"><li><a href="pourquoi.html">Comprendre l'objectif</a></li><li><a href="ensemble.html">Voir le système dans son ensemble</a></li><li><a href="briques.html">Connaître chaque brique</a></li><li><a href="lancer.html">Lancer le projet</a></li></ol></section><section><h2>Vérifier chaque requête</h2><ol start="5"><li><a href="identites.html">Donner une identité à chaque application</a></li><li><a href="mtls.html">Exiger un certificat à chaque connexion</a></li><li><a href="jeton.html">Valider l'utilisateur et lier son jeton</a></li><li><a href="role.html">Réserver l'écriture à un rôle</a></li><li><a href="decision.html">Décider document par document</a></li><li><a href="code.html" aria-current="page">Suivre le rôle dans le code</a></li></ol></section><section><h2>Protéger l'ensemble</h2><ol start="11"><li><a href="infrastructure.html">Cloisonner l'infrastructure</a></li><li><a href="entree.html">Placer une entrée unique</a></li><li><a href="certificats.html">Confier les certificats à Vault</a></li><li><a href="flux.html">Cartographier les flux réseau</a></li><li><a href="frontend.html">Ajouter un frontend sans exposer de jeton</a></li></ol></section><section><h2>Voir et essayer</h2><ol start="16"><li><a href="activites.html">Suivre les échanges pas à pas</a></li><li><a href="utiliser.html">Utiliser l'application</a></li><li><a href="attaquer.html">Essayer de contourner les contrôles</a></li></ol></section><section><h2>Continuer</h2><ol start="19"><li><a href="exploiter.html">Entretenir l'installation</a></li><li><a href="production.html">Aller vers la production</a></li><li><a href="ressources.html">Approfondir chaque technologie</a></li></ol></section></nav></details>
+<a href="https://github.com/ftoumHub/zero-trust-api">Code source</a>
+</header>
+<main>
+<h1><span>10.</span> Suivre le rôle dans le code</h1>
+<nav class="tabs" aria-label="Dans cette page"><a href="#code">Le trajet</a><a href="#le-scope-ouvre-la-porte">Le scope ouvre la porte</a><a href="#la-regle-ignore-le-role">La règle ignore le rôle</a><a href="#l-interface-suit">L'interface suit</a><a href="#qui-obtient-quoi">Qui obtient quoi</a></nav>
+<section class="panel" id="code"><h2>Le trajet</h2><div class="row"><div><p>Le rôle décide si une personne peut <strong>écrire</strong> : créer, modifier, supprimer. Il ne change rien à ce qu'elle peut <strong>lire</strong>.</p><p>Cherchez <code>redacteur</code> dans le code Java ou Vue : il n'y est pas. Keycloak le traduit en scope, <a href="role.html">comme on l'a vu</a>, et l'API ne connaît que ce scope.</p></div><div><div class="table"><table>
+<tr><th>Étape</th><th>Ce qui est regardé</th><th>Où</th><th>En cas de refus</th></tr>
+<tr><td>1. Émettre le jeton</td><td>Le rôle</td><td>Keycloak, <code>realm.json</code></td><td>Jeton sans <code>documents:write</code></td></tr>
+<tr><td>2. Autoriser la requête</td><td>Le scope</td><td><code>SecurityConfig</code></td><td>403</td></tr>
+<tr><td>3. Décider pour ce document</td><td>Habilitation, département, propriétaire</td><td><code>DocumentPolicy</code></td><td>404 en lecture, 403 en écriture</td></tr>
+<tr><td>4. Afficher les boutons</td><td>Le scope, encore</td><td><code>BffController</code>, <code>App.vue</code></td><td>Bouton masqué</td></tr>
+</table></div></div></div></section>
+<section class="panel" id="le-scope-ouvre-la-porte"><h2>Le scope ouvre la porte</h2><div class="row"><div><p>Un <code>GET</code> demande le droit de lire. Toute autre méthode demande celui d'écrire. Sans le rôle, la requête s'arrête ici : <code>DocumentService</code> n'est même pas appelé.</p></div><div><figure class="code"><figcaption><a href="https://github.com/ftoumHub/zero-trust-api/blob/main/src/main/java/com/example/zerotrust/security/SecurityConfig.java#L53-L55">src/main/java/com/example/zerotrust/security/SecurityConfig.java</a></figcaption><pre tabindex="0"><code>.requestMatchers(HttpMethod.GET, &quot;/api/documents/**&quot;).access(scope(&quot;documents:read&quot;))
+.requestMatchers(&quot;/api/documents/**&quot;).access(scope(&quot;documents:write&quot;))
+.anyRequest().denyAll())</code></pre></figure></div></div>
+<div class="row"><div><p>Le scope doit figurer dans le jeton de la personne <strong>et</strong> dans la liste blanche de l'application. Même avec le rôle, alice ne peut donc pas écrire en passant par <code>reporting</code>.</p></div><div><figure class="code"><figcaption><a href="https://github.com/ftoumHub/zero-trust-api/blob/main/src/main/java/com/example/zerotrust/security/SecurityConfig.java#L60-L65">src/main/java/com/example/zerotrust/security/SecurityConfig.java</a></figcaption><pre tabindex="0"><code>private static AuthorizationManager&lt;RequestAuthorizationContext&gt; scope(String scope) {
+    AuthorizationManager&lt;RequestAuthorizationContext&gt; user = AuthorityAuthorizationManager.hasAuthority(&quot;SCOPE_&quot; + scope);
+    AuthorizationManager&lt;RequestAuthorizationContext&gt; workload = (authentication, context) -&gt;
+            new AuthorizationDecision(context.getRequest().getAttribute(WorkloadFilter.WORKLOAD) instanceof Workload w
+                    &amp;&amp; w.scopes().contains(scope));
+    return AuthorizationManagers.allOf(user, workload);</code></pre></figure></div></div></section>
+<section class="panel" id="la-regle-ignore-le-role"><h2>La règle ignore le rôle</h2><div class="row"><div><p>Pour décider document par document, l'API lit trois informations dans le jeton. Le rôle n'en fait pas partie :</p></div><div><figure class="code"><figcaption><a href="https://github.com/ftoumHub/zero-trust-api/blob/main/src/main/java/com/example/zerotrust/document/Subject.java#L6-L9">src/main/java/com/example/zerotrust/document/Subject.java</a></figcaption><pre tabindex="0"><code>public record Subject(String id, String department, Classification clearance) {
+
+    static Subject from(Jwt jwt) {
+        return new Subject(jwt.getSubject(), jwt.getClaimAsString(&quot;department&quot;), clearance(jwt.getClaimAsString(&quot;clearance&quot;)));</code></pre></figure></div></div>
+<div class="row"><div><p><a href="decision.html#la-regle">La règle</a> les compare ensuite au document. Pour écrire, il faut en être propriétaire :</p></div><div><figure class="code"><figcaption><a href="https://github.com/ftoumHub/zero-trust-api/blob/main/src/main/java/com/example/zerotrust/document/DocumentPolicy.java#L52-L52">src/main/java/com/example/zerotrust/document/DocumentPolicy.java</a></figcaption><pre tabindex="0"><code>case CREATE, UPDATE, DELETE -&gt; owner ? null : &quot;not-owner&quot;;</code></pre></figure></div></div>
+<div class="prose"><p>Le rôle est donc nécessaire, mais pas suffisant. Bob est <code>redacteur</code>, et pourtant il ne peut ni modifier le document d'alice, ni créer un document confidentiel.</p></div></section>
+<section class="panel" id="l-interface-suit"><h2>L'interface suit</h2><div class="row"><div><p>Le serveur <code>web</code> lit le même scope et le transmet à la page sous la forme d'un simple oui ou non :</p></div><div><figure class="code"><figcaption><a href="https://github.com/ftoumHub/zero-trust-api/blob/main/web/src/main/java/com/example/web/BffController.java#L49-L49">web/src/main/java/com/example/web/BffController.java</a></figcaption><pre tabindex="0"><code>client.getAccessToken().getScopes().contains(&quot;documents:write&quot;));</code></pre></figure></div></div>
+<div class="row"><div><p>Vue masque alors les boutons d'écriture :</p></div><div><figure class="code"><figcaption><a href="https://github.com/ftoumHub/zero-trust-api/blob/main/web/frontend/src/App.vue#L111-L111">web/frontend/src/App.vue</a></figcaption><pre tabindex="0"><code>&lt;button v-if=&quot;user.canWrite&quot; :disabled=&quot;busy&quot; @click=&quot;show(null, &#x27;create&#x27;)&quot;&gt;Nouveau document&lt;/button&gt;</code></pre></figure></div></div>
+<div class="prose"><p>C'est du confort, pas une protection. Une requête envoyée à la main serait refusée par l'API.</p></div></section>
+<section class="panel" id="qui-obtient-quoi"><h2>Qui obtient quoi</h2><div class="row"><div><p>Prenons un document confidentiel d'alice :</p></div><div><div class="table"><table>
+<tr><th>Personne</th><th>Rôle</th><th>Le lire</th><th>Créer un document</th><th>Modifier celui d'alice</th></tr>
+<tr><td>alice, finance, CONFIDENTIAL</td><td><code>redacteur</code></td><td>oui</td><td>oui</td><td>oui</td></tr>
+<tr><td>bob, it, INTERNAL</td><td><code>redacteur</code></td><td>404, habilitation insuffisante</td><td>oui, jusqu'à INTERNAL</td><td>404, il ne le voit pas</td></tr>
+<tr><td>diane, finance, CONFIDENTIAL</td><td>aucun</td><td>oui, même département</td><td>403, pas le scope</td><td>403, pas le scope</td></tr>
+</table></div></div></div>
+<div class="prose"><p>Diane lit un document que bob ne voit pas, alors que c'est lui qui a le rôle. La lecture dépend des <strong>attributs</strong> ; l'écriture, du <strong>rôle</strong> et de la <strong>propriété</strong>.</p><p><strong>Si alice perd le rôle</strong>, elle ne peut plus modifier ni supprimer ses propres documents, au plus tard cinq minutes après. Elle peut toujours les lire. Personne d'autre ne peut les modifier par l'application : l'API ne prévoit pas de rôle administrateur.</p></div></section>
+<nav class="pager" aria-label="Page précédente et suivante"><a rel="prev" href="decision.html#qui-peut-quoi"><b>Précédent</b> <span>Décider document par document</span></a><a rel="next" href="infrastructure.html"><b>Suivant</b> <span>Cloisonner l'infrastructure</span></a></nav>
+</main>
+</body>
+</html>

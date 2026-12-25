@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cloisonner l'infrastructure · Application zero-trust</title>
+<meta name="description" content="Tutoriel étape par étape : mTLS, jetons liés, autorisation par document, avec Spring Boot, Vue, Keycloak et des vues ArchiMate.">
+<link rel="stylesheet" href="style.css">
+<script src="site.js" defer></script>
+</head>
+<body class="step">
+<header>
+<a class="name" href="index.html">Application zero-trust</a>
+<details class="menu"><summary>Sommaire</summary><nav class="summary" aria-label="Sommaire"><section><h2>Découvrir</h2><ol start="1"><li><a href="pourquoi.html">Comprendre l'objectif</a></li><li><a href="ensemble.html">Voir le système dans son ensemble</a></li><li><a href="briques.html">Connaître chaque brique</a></li><li><a href="lancer.html">Lancer le projet</a></li></ol></section><section><h2>Vérifier chaque requête</h2><ol start="5"><li><a href="identites.html">Donner une identité à chaque application</a></li><li><a href="mtls.html">Exiger un certificat à chaque connexion</a></li><li><a href="jeton.html">Valider l'utilisateur et lier son jeton</a></li><li><a href="role.html">Réserver l'écriture à un rôle</a></li><li><a href="decision.html">Décider document par document</a></li><li><a href="code.html">Suivre le rôle dans le code</a></li></ol></section><section><h2>Protéger l'ensemble</h2><ol start="11"><li><a href="infrastructure.html" aria-current="page">Cloisonner l'infrastructure</a></li><li><a href="entree.html">Placer une entrée unique</a></li><li><a href="certificats.html">Confier les certificats à Vault</a></li><li><a href="flux.html">Cartographier les flux réseau</a></li><li><a href="frontend.html">Ajouter un frontend sans exposer de jeton</a></li></ol></section><section><h2>Voir et essayer</h2><ol start="16"><li><a href="activites.html">Suivre les échanges pas à pas</a></li><li><a href="utiliser.html">Utiliser l'application</a></li><li><a href="attaquer.html">Essayer de contourner les contrôles</a></li></ol></section><section><h2>Continuer</h2><ol start="19"><li><a href="exploiter.html">Entretenir l'installation</a></li><li><a href="production.html">Aller vers la production</a></li><li><a href="ressources.html">Approfondir chaque technologie</a></li></ol></section></nav></details>
+<a href="https://github.com/ftoumHub/zero-trust-api">Code source</a>
+</header>
+<main>
+<h1><span>11.</span> Cloisonner l'infrastructure</h1>
+<nav class="tabs" aria-label="Dans cette page"><a href="#infrastructure">Les réseaux</a><a href="#dns">Le DNS de Docker</a><a href="#deux-adresses-pour-keycloak">Deux adresses pour Keycloak</a><a href="#l-acces-a-la-base">L'accès à la base</a><a href="#empecher-les-donnees-de-sortir">Empêcher les données de sortir</a></nav>
+<section class="panel" id="infrastructure"><h2>Les réseaux</h2><div class="row wide"><div><p>Si un service tombe, il ne doit pas entraîner les autres. Le frontend n'a donc aucun chemin réseau vers la base.</p></div><div><figure class="diagram"><a href="diagrams/deployment.svg" title="Ouvrir le schéma entier"><img src="diagrams/deployment.svg" width="1240" height="564" alt="Vue technologique : conteneurs, réseaux et ports"></a><figcaption>Seul le proxy a un pied à l'extérieur, et seule l'API touche à la fois aux réseaux app et data. Les ports sont publiés sur la machine locale uniquement.</figcaption></figure></div></div></section>
+<section class="panel" id="dns"><h2>Le DNS de Docker</h2><div class="row"><div><p>Docker fournit un DNS aux réseaux créés par Compose, à l'adresse <code>127.0.0.11</code> de chaque conteneur. Le nom du service y devient un nom d'hôte : c'est pourquoi <code>web</code> peut appeler <code>https://api:8443</code>.</p><p>Ce DNS ne donne que les conteneurs qui partagent un réseau avec le demandeur. Lab démarré, essayez depuis le réseau <code>app</code>, celui de <code>web</code> :</p></div><div><pre tabindex="0"><code>docker run --rm --network zero-trust-api_app postgres:18-alpine getent hosts api
+172.31.0.3        api  api
+
+docker run --rm --network zero-trust-api_app postgres:18-alpine getent hosts postgres
+(aucune réponse)</code></pre></div></div>
+<div class="prose"><p>L'adresse affichée chez vous peut différer. Le nom introuvable n'est pas la protection elle-même : même en connaissant l'adresse IP de la base, la connexion échoue, car les réseaux sont séparés.</p></div></section>
+<section class="panel" id="deux-adresses-pour-keycloak"><h2>Deux adresses pour Keycloak</h2><div class="row"><div><p>Votre navigateur le joint par <code>auth.localhost:8443</code>, en passant par HAProxy. Mais tout nom en <code>.localhost</code> désigne la machine qui le demande, donc ici le conteneur lui-même : <code>web</code> et <code>api</code> passent donc par <code>keycloak:8543</code>. La configuration de <code>web</code> distingue les deux, la variable <code>IDP_INTERNAL_URL</code> étant fixée dans <code>compose.yml</code> :</p></div><div><figure class="code"><figcaption><a href="https://github.com/ftoumHub/zero-trust-api/blob/main/web/src/main/resources/application.yml#L4-L5">web/src/main/resources/application.yml</a></figcaption><pre tabindex="0"><code>realm-public-url: https://auth.localhost:8443/realms/zero-trust                 # vue par le navigateur
+realm-internal-url: ${IDP_INTERNAL_URL:https://localhost:9443}/realms/zero-trust # vue par ce serveur</code></pre></figure></div></div>
+<div class="prose"><p><strong>Et si le DNS mentait ?</strong> Une fausse réponse enverrait <code>web</code> vers une autre machine, mais celle-ci n'aurait pas de certificat valide au nom de <code>api</code> : la connexion serait refusée. Le DNS sert à trouver un service, jamais à lui faire confiance.</p></div></section>
+<section class="panel" id="l-acces-a-la-base"><h2>L'accès à la base</h2><div class="row"><div><p>PostgreSQL n'accepte sur le réseau qu'une seule identité, prouvée par certificat. Il n'y a pas de mot de passe à voler :</p></div><div><figure class="code"><figcaption><a href="https://github.com/ftoumHub/zero-trust-api/blob/main/infra/pg_hba.conf#L3-L5">infra/pg_hba.conf</a></figcaption><pre tabindex="0"><code># Réseau : uniquement l&#x27;API, en TLS, avec un certificat dont le CN est égal au nom du rôle.
+hostssl documents  documents-api  all             cert
+# Tout le reste est refusé (aucune règle = rejet).</code></pre></figure></div></div>
+<div class="row"><div><p>Et cette identité ne peut manipuler que des lignes, pas le schéma :</p></div><div><figure class="code"><figcaption><a href="https://github.com/ftoumHub/zero-trust-api/blob/main/infra/grants.sql#L5-L7">infra/grants.sql</a></figcaption><pre tabindex="0"><code>grant connect on database documents to &quot;documents-api&quot;;
+grant usage on schema public to &quot;documents-api&quot;;
+grant select, insert, update, delete on documents to &quot;documents-api&quot;;</code></pre></figure></div></div>
+<div class="prose"><p>Les conteneurs <code>web</code> et <code>api</code> tournent sans privilège, sans shell et sur un système de fichiers en lecture seule.</p></div></section>
+<section class="panel" id="empecher-les-donnees-de-sortir"><h2>Empêcher les données de sortir</h2><div class="row"><div><p>Un attaquant qui prend le contrôle d'un conteneur cherche ensuite à envoyer les données ailleurs. Tous les réseaux sauf <code>edge</code> sont donc déclarés internes : aucun chemin vers Internet.</p></div><div><figure class="code"><figcaption><a href="https://github.com/ftoumHub/zero-trust-api/blob/main/compose.yml#L203-L213">compose.yml</a></figcaption><pre tabindex="0"><code># « internal » : aucun accès à Internet, donc pas d&#x27;exfiltration directe depuis un conteneur compromis.
+networks:
+  edge:
+  app:
+    internal: true
+  data:
+    internal: true
+  vault:
+    internal: true
+
+# Effacés uniquement par « scripts/lab.sh down ».</code></pre></figure></div></div></section>
+<nav class="pager" aria-label="Page précédente et suivante"><a rel="prev" href="code.html#qui-obtient-quoi"><b>Précédent</b> <span>Suivre le rôle dans le code</span></a><a rel="next" href="entree.html"><b>Suivant</b> <span>Placer une entrée unique</span></a></nav>
+</main>
+</body>
+</html>

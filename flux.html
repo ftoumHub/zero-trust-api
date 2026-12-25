@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cartographier les flux réseau · Application zero-trust</title>
+<meta name="description" content="Tutoriel étape par étape : mTLS, jetons liés, autorisation par document, avec Spring Boot, Vue, Keycloak et des vues ArchiMate.">
+<link rel="stylesheet" href="style.css">
+<script src="site.js" defer></script>
+</head>
+<body class="step">
+<header>
+<a class="name" href="index.html">Application zero-trust</a>
+<details class="menu"><summary>Sommaire</summary><nav class="summary" aria-label="Sommaire"><section><h2>Découvrir</h2><ol start="1"><li><a href="pourquoi.html">Comprendre l'objectif</a></li><li><a href="ensemble.html">Voir le système dans son ensemble</a></li><li><a href="briques.html">Connaître chaque brique</a></li><li><a href="lancer.html">Lancer le projet</a></li></ol></section><section><h2>Vérifier chaque requête</h2><ol start="5"><li><a href="identites.html">Donner une identité à chaque application</a></li><li><a href="mtls.html">Exiger un certificat à chaque connexion</a></li><li><a href="jeton.html">Valider l'utilisateur et lier son jeton</a></li><li><a href="role.html">Réserver l'écriture à un rôle</a></li><li><a href="decision.html">Décider document par document</a></li><li><a href="code.html">Suivre le rôle dans le code</a></li></ol></section><section><h2>Protéger l'ensemble</h2><ol start="11"><li><a href="infrastructure.html">Cloisonner l'infrastructure</a></li><li><a href="entree.html">Placer une entrée unique</a></li><li><a href="certificats.html">Confier les certificats à Vault</a></li><li><a href="flux.html" aria-current="page">Cartographier les flux réseau</a></li><li><a href="frontend.html">Ajouter un frontend sans exposer de jeton</a></li></ol></section><section><h2>Voir et essayer</h2><ol start="16"><li><a href="activites.html">Suivre les échanges pas à pas</a></li><li><a href="utiliser.html">Utiliser l'application</a></li><li><a href="attaquer.html">Essayer de contourner les contrôles</a></li></ol></section><section><h2>Continuer</h2><ol start="19"><li><a href="exploiter.html">Entretenir l'installation</a></li><li><a href="production.html">Aller vers la production</a></li><li><a href="ressources.html">Approfondir chaque technologie</a></li></ol></section></nav></details>
+<a href="https://github.com/ftoumHub/zero-trust-api">Code source</a>
+</header>
+<main>
+<h1><span>14.</span> Cartographier les flux réseau</h1>
+<nav class="tabs" aria-label="Dans cette page"><a href="#flux">La carte</a><a href="#les-onze-flux">Les onze flux</a><a href="#les-protections">Les protections</a></nav>
+<section class="panel" id="flux"><h2>La carte</h2><div class="row wide"><div><p>Toutes les pièces sont en place. Avant d'ouvrir un pare-feu ou d'enquêter sur un incident, il faut savoir quelles connexions sont normales. Il y en a onze :</p></div><div><figure class="diagram"><a href="diagrams/flows.svg" title="Ouvrir le schéma entier"><img src="diagrams/flows.svg" width="1000" height="684" alt="Vue des flux réseau : qui ouvre une connexion vers qui, et sur quel port"></a><figcaption>Chaque flèche part de celui qui ouvre la connexion. Le proxy est à cheval sur la limite : c'est le seul conteneur relié à l'extérieur, par le réseau edge.</figcaption></figure></div></div></section>
+<section class="panel" id="les-onze-flux"><h2>Les onze flux</h2><div class="row alone"><div><div class="table"><table>
+<tr><th>N°</th><th>De → vers</th><th>Port</th><th>Protocole</th><th>Preuve présentée</th></tr>
+<tr><td>1</td><td>Navigateur → <code>proxy</code></td><td>8443</td><td>HTTPS</td><td>Cookie de session et jeton anti-CSRF</td></tr>
+<tr><td>2</td><td>Client à certificat → <code>proxy</code></td><td>8443</td><td>mTLS, relayé sans être ouvert</td><td>Certificat client et jeton lié</td></tr>
+<tr><td>3</td><td>Administration, client à certificat → <code>proxy</code></td><td>9443</td><td>TLS, relayé sans être ouvert</td><td>Compte administrateur, ou certificat client</td></tr>
+<tr><td>4</td><td><code>proxy</code> → <code>web</code></td><td>8444</td><td>mTLS</td><td>Certificat de <code>proxy</code></td></tr>
+<tr><td>5</td><td><code>proxy</code> → <code>keycloak</code></td><td>8543</td><td>HTTPS rechiffré (depuis 1) ou relayé (depuis 3)</td><td>Mot de passe de l'utilisateur, ou certificat client</td></tr>
+<tr><td>6</td><td><code>proxy</code> → <code>api</code></td><td>8443</td><td>mTLS, relayé (suite de 2)</td><td>Certificat client et jeton lié</td></tr>
+<tr><td>7</td><td><code>web</code> → <code>keycloak</code></td><td>8543</td><td>mTLS</td><td>Certificat de <code>web</code></td></tr>
+<tr><td>8</td><td><code>api</code> → <code>keycloak</code></td><td>8543</td><td>HTTPS</td><td>Aucune : lecture des clés publiques</td></tr>
+<tr><td>9</td><td><code>web</code> → <code>api</code></td><td>8443</td><td>mTLS</td><td>Certificat de <code>web</code> et jeton lié</td></tr>
+<tr><td>10</td><td><code>api</code> → <code>postgres</code></td><td>5432</td><td>mTLS</td><td>Certificat de <code>api</code>, sans mot de passe</td></tr>
+<tr><td>11</td><td>Agents → <code>vault</code></td><td>8200</td><td>HTTPS</td><td>Identifiant à usage unique, puis jeton d'une heure renouvelé</td></tr>
+</table></div></div></div></section>
+<section class="panel" id="les-protections"><h2>Les protections</h2><div class="prose"><p>Tout est chiffré, y compris entre conteneurs. Deux protections se complètent :</p><ul>
+<li><strong>Entre réseaux</strong>, il n'y a pas de chemin : <code>web</code> ne peut pas joindre la base, et aucun service ne peut joindre Vault, seulement son agent.</li>
+<li><strong>Dans un même réseau</strong>, Docker laisse tout passer. <code>keycloak</code> pourrait donc ouvrir une connexion vers <code>api</code>, mais sans certificat attendu elle serait refusée.</li>
+</ul><p>Seul <code>proxy</code> garde un accès sortant vers Internet, par le réseau <code>edge</code>. En production, fermez-le au pare-feu.</p></div></section>
+<nav class="pager" aria-label="Page précédente et suivante"><a rel="prev" href="certificats.html#les-limites"><b>Précédent</b> <span>Confier les certificats à Vault</span></a><a rel="next" href="frontend.html"><b>Suivant</b> <span>Ajouter un frontend sans exposer de jeton</span></a></nav>
+</main>
+</body>
+</html>

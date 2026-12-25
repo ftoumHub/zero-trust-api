@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 444" role="img" aria-label="Vue des droits d&#x27;écriture : du rôle de la personne au scope du jeton" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="14" fill="#1b2624">
+<title>Vue des droits d&#x27;écriture : du rôle de la personne au scope du jeton</title>
+<defs>
+<marker id="open" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M1 1l9 5l-9 5" fill="none" stroke="#1b2624" stroke-width="1.3"/></marker>
+<marker id="solid" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M1 1.500l9 4.500l-9 4.500z" fill="#1b2624"/></marker>
+<marker id="hollow" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" refX="13" refY="8" orient="auto"><path d="M1 2l12 6l-12 6z" fill="#fff" stroke="#1b2624" stroke-width="1.2"/></marker>
+<marker id="ball" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="4" refY="5" orient="auto"><circle cx="5" cy="5" r="3.500" fill="#1b2624"/></marker>
+<marker id="diamond" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="12" refX="1" refY="6" orient="auto"><path d="M1 6l7.500-4.500l7.500 4.500l-7.500 4.500z" fill="#1b2624"/></marker>
+</defs>
+<rect width="980" height="444" fill="#fff"/>
+<rect x="10" y="80" width="160" height="70" rx="0" fill="#fff6b0" stroke="#1b2624"/>
+<g transform="translate(147 87)" fill="none" stroke="#1b2624" stroke-width="1.1"><circle cx="8" cy="3.500" r="2.800"/><path d="M8 6.300v5M3 8.300h10M8 11.300l-4 4.500M8 11.300l4 4.500"/></g>
+<text x="83.0" y="120.0" text-anchor="middle">Alice et Bob</text>
+<rect x="10" y="290" width="160" height="70" rx="0" fill="#fff6b0" stroke="#1b2624"/>
+<g transform="translate(147 297)" fill="none" stroke="#1b2624" stroke-width="1.1"><circle cx="8" cy="3.500" r="2.800"/><path d="M8 6.300v5M3 8.300h10M8 11.300l-4 4.500M8 11.300l4 4.500"/></g>
+<text x="83.0" y="330.0" text-anchor="middle">Diane</text>
+<rect x="230" y="10" width="480" height="380" rx="0" fill="#bdeaf2" fill-opacity=".45" stroke="#1b2624"/>
+<g transform="translate(687 17)" fill="none" stroke="#1b2624" stroke-width="1.1"><path d="M4 1h12v14H4z"/><path d="M0.500 3.500h7v3h-7zM0.500 9h7v3h-7z" fill="#bdeaf2"/></g>
+<g transform="translate(240 15) scale(0.916667)"><path fill="#4D4D4D" d="m18.742 1.182-12.493.002C4.155 4.784 2.079 8.393 0 12.002c2.071 3.612 4.162 7.214 6.252 10.816l12.49-.004 3.089-5.404h2.158v-.002H24L23.996 6.59h-2.168zM8.327 4.792h2.081l1.04 1.8-3.12 5.413 3.117 5.403-1.035 1.81H8.327a2047.566 2047.566 0 0 0-4.168-7.204C5.547 9.606 6.937 7.2 8.327 4.792Zm6.241 0 2.086.003c1.393 2.405 2.78 4.813 4.166 7.222l-4.167 7.2h-2.08c-.382-.562-1.038-1.808-1.038-1.808l3.123-5.405-3.124-5.413z"/></g>
+<text x="270" y="30" text-anchor="start" font-weight="600">Keycloak</text>
+<rect x="255" y="80" width="170" height="70" rx="0" fill="#fff6b0" stroke="#1b2624"/>
+<g transform="translate(402 87)" fill="none" stroke="#1b2624" stroke-width="1.1"><path d="M3.500 4h9M3.500 12h9"/><ellipse cx="12.500" cy="8" rx="2.500" ry="4"/><path d="M3.500 4a2.500 4 0 0 0 0 8"/></g>
+<text x="333.0" y="120.0" text-anchor="middle">Rôle redacteur</text>
+<rect x="515" y="80" width="170" height="70" rx="0" fill="#bdeaf2" stroke="#1b2624"/>
+<g transform="translate(662 87)" fill="none" stroke="#1b2624" stroke-width="1.1"><path d="M0 2.500h16v11H0zM0 6h16"/></g>
+<text x="593.0" y="112.5" text-anchor="middle">Scope</text>
+<text x="593" y="129.5" text-anchor="middle" font-size="11.5" font-family="Consolas, Menlo, 'Liberation Mono', monospace">documents:write</text>
+<rect x="385" y="290" width="170" height="70" rx="10" fill="#bdeaf2" stroke="#1b2624"/>
+<g transform="translate(532 297)" fill="none" stroke="#1b2624" stroke-width="1.1"><path d="M1 5l7-4l7 4v10l-7-4l-7 4z"/></g>
+<text x="463.0" y="330.0" text-anchor="middle">Émettre le jeton</text>
+<rect x="800" y="185" width="170" height="70" rx="0" fill="#bdeaf2" stroke="#1b2624"/>
+<g transform="translate(947 192)" fill="none" stroke="#1b2624" stroke-width="1.1"><path d="M4 1h12v14H4z"/><path d="M0.500 3.500h7v3h-7zM0.500 9h7v3h-7z" fill="#bdeaf2"/></g>
+<g transform="translate(810 209) scale(0.916667)"><path fill="#6DB33F" d="m23.693 10.7058-4.73-8.1844c-.4094-.7106-1.4166-1.2942-2.2402-1.2942H7.2725c-.819 0-1.8308.5836-2.2402 1.2942L.307 10.7058c-.4095.7106-.4095 1.873 0 2.5837l4.7252 8.189c.4094.7107 1.4166 1.2943 2.2402 1.2943h9.455c.819 0 1.826-.5836 2.2402-1.2942l4.7252-8.189c.4095-.7107.4095-1.8732 0-2.5838zM10.9763 5.7547c0-.5365.4377-.9742.9742-.9742s.9742.4377.9742.9742v5.8217c0 .5366-.4377.9742-.9742.9742s-.9742-.4376-.9742-.9742zm.9742 12.4294c-3.6427 0-6.6077-2.965-6.6077-6.6077.0047-2.0896.993-4.0521 2.6685-5.304a.8657.8657 0 0 1 1.2142.1788.8657.8657 0 0 1-.1788 1.2143c-2.1602 1.6048-2.612 4.6592-1.0072 6.8194 1.6049 2.1603 4.6593 2.612 6.8195 1.0072 1.2378-.9177 1.9673-2.372 1.9673-3.9157a4.8972 4.8972 0 0 0-1.9861-3.925c-.386-.2824-.466-.8284-.1836-1.2143.2824-.386.8283-.466 1.2143-.1835 1.6895 1.2471 2.6826 3.2238 2.6873 5.3228 0 3.6474-2.965 6.6077-6.6077 6.6077z"/></g>
+<text x="892.0" y="225.0" text-anchor="middle">API documents</text>
+<polyline points="170,115 255,115" fill="none" stroke="#1b2624" stroke-width="1.3" marker-start="url(#ball)" marker-end="url(#solid)"/>
+<polyline points="425,115 515,115" fill="none" stroke="#1b2624" stroke-width="1.3"/>
+<rect x="449.25" y="107" width="41.5" height="16" fill="#fff"/>
+<text x="470" y="119" text-anchor="middle" font-size="12.5">ouvre</text>
+<polyline points="430,290 430,220 360,220 360,150" fill="none" stroke="#1b2624" stroke-width="1.3" marker-end="url(#open)" stroke-dasharray="2 3"/>
+<rect x="327.8" y="197" width="88.4" height="16" fill="#fff"/>
+<text x="372" y="209" text-anchor="middle" font-size="12.5">l&#x27;a-t-elle ?</text>
+<polyline points="510,290 510,220 580,220 580,150" fill="none" stroke="#1b2624" stroke-width="1.3" marker-end="url(#open)" stroke-dasharray="2 3"/>
+<rect x="532.4" y="197" width="115.2" height="16" fill="#fff"/>
+<text x="590" y="209" text-anchor="middle" font-size="12.5">si oui, l&#x27;inclut</text>
+<polyline points="170,325 385,325" fill="none" stroke="#1b2624" stroke-width="1.3" marker-end="url(#solid)" stroke-dasharray="7 4"/>
+<rect x="236.65" y="317" width="81.7" height="16" fill="#fff"/>
+<text x="277.5" y="329" text-anchor="middle" font-size="12.5">se connecte</text>
+<polyline points="555,325 885,325 885,255" fill="none" stroke="#1b2624" stroke-width="1.3" marker-end="url(#solid)" stroke-dasharray="7 4"/>
+<rect x="748.9" y="342" width="182.2" height="16" fill="#fff"/>
+<text x="840" y="354" text-anchor="middle" font-size="12.5">jeton sans documents:write</text>
+<line x1="0" x2="980" y1="404" y2="404" stroke="#d5dcd9"/>
+<line x1="12" y1="424" x2="56" y2="424" stroke="#1b2624" stroke-width="1.3" marker-start="url(#ball)" marker-end="url(#solid)"/><text x="64" y="428" font-size="12.5">Affectation</text>
+<line x1="164.5" y1="424" x2="208.5" y2="424" stroke="#1b2624" stroke-width="1.3"/><text x="216.5" y="428" font-size="12.5">Association</text>
+<line x1="317.0" y1="424" x2="361.0" y2="424" stroke="#1b2624" stroke-width="1.3" marker-end="url(#open)" stroke-dasharray="2 3"/><text x="369.0" y="428" font-size="12.5">Accès</text>
+<line x1="424.5" y1="424" x2="468.5" y2="424" stroke="#1b2624" stroke-width="1.3" marker-end="url(#solid)" stroke-dasharray="7 4"/><text x="476.5" y="428" font-size="12.5">Flux</text>
+</svg>

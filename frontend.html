@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ajouter un frontend sans exposer de jeton · Application zero-trust</title>
+<meta name="description" content="Tutoriel étape par étape : mTLS, jetons liés, autorisation par document, avec Spring Boot, Vue, Keycloak et des vues ArchiMate.">
+<link rel="stylesheet" href="style.css">
+<script src="site.js" defer></script>
+</head>
+<body class="step">
+<header>
+<a class="name" href="index.html">Application zero-trust</a>
+<details class="menu"><summary>Sommaire</summary><nav class="summary" aria-label="Sommaire"><section><h2>Découvrir</h2><ol start="1"><li><a href="pourquoi.html">Comprendre l'objectif</a></li><li><a href="ensemble.html">Voir le système dans son ensemble</a></li><li><a href="briques.html">Connaître chaque brique</a></li><li><a href="lancer.html">Lancer le projet</a></li></ol></section><section><h2>Vérifier chaque requête</h2><ol start="5"><li><a href="identites.html">Donner une identité à chaque application</a></li><li><a href="mtls.html">Exiger un certificat à chaque connexion</a></li><li><a href="jeton.html">Valider l'utilisateur et lier son jeton</a></li><li><a href="role.html">Réserver l'écriture à un rôle</a></li><li><a href="decision.html">Décider document par document</a></li><li><a href="code.html">Suivre le rôle dans le code</a></li></ol></section><section><h2>Protéger l'ensemble</h2><ol start="11"><li><a href="infrastructure.html">Cloisonner l'infrastructure</a></li><li><a href="entree.html">Placer une entrée unique</a></li><li><a href="certificats.html">Confier les certificats à Vault</a></li><li><a href="flux.html">Cartographier les flux réseau</a></li><li><a href="frontend.html" aria-current="page">Ajouter un frontend sans exposer de jeton</a></li></ol></section><section><h2>Voir et essayer</h2><ol start="16"><li><a href="activites.html">Suivre les échanges pas à pas</a></li><li><a href="utiliser.html">Utiliser l'application</a></li><li><a href="attaquer.html">Essayer de contourner les contrôles</a></li></ol></section><section><h2>Continuer</h2><ol start="19"><li><a href="exploiter.html">Entretenir l'installation</a></li><li><a href="production.html">Aller vers la production</a></li><li><a href="ressources.html">Approfondir chaque technologie</a></li></ol></section></nav></details>
+<a href="https://github.com/ftoumHub/zero-trust-api">Code source</a>
+</header>
+<main>
+<h1><span>15.</span> Ajouter un frontend sans exposer de jeton</h1>
+<nav class="tabs" aria-label="Dans cette page"><a href="#frontend">Le BFF</a><a href="#les-requetes-forgees">Les requêtes forgées</a><a href="#navigateur">Et le certificat du navigateur ?</a><a href="#ce-qu-il-reste-a-savoir">Ce qu'il reste à savoir</a></nav>
+<section class="panel" id="frontend"><h2>Le BFF</h2><div class="row"><div><p>Un navigateur ne peut pas porter proprement un certificat client, et un jeton stocké dans la page est à la merci du premier script injecté. Un petit serveur Spring s'intercale donc entre Vue et l'API : c'est le modèle <em>backend for frontend</em>, ou BFF.</p><p>Le BFF ne prend aucune décision d'accès. S'il était compromis, l'API continuerait de tout vérifier.</p><p>Le BFF se connecte à Keycloak avec son certificat, garde les jetons en session et relaie les appels. Le navigateur ne reçoit que ce cookie :</p></div><div><figure class="code"><figcaption><a href="https://github.com/ftoumHub/zero-trust-api/blob/main/web/src/main/resources/application.yml#L16-L21">web/src/main/resources/application.yml</a></figcaption><pre tabindex="0"><code>cookie:                    # seul élément remis au navigateur : illisible en JavaScript
+  name: __Host-session
+  path: /
+  http-only: true
+  secure: true
+  same-site: lax</code></pre></figure></div></div></section>
+<section class="panel" id="les-requetes-forgees"><h2>Les requêtes forgées</h2><div class="row"><div><p>Un cookie étant envoyé automatiquement, il faut aussi se protéger des requêtes forgées depuis un autre site. Côté Vue, chaque écriture recopie un jeton anti-CSRF dans un en-tête :</p></div><div><figure class="code"><figcaption><a href="https://github.com/ftoumHub/zero-trust-api/blob/main/web/frontend/src/api.ts#L49-L53">web/frontend/src/api.ts</a></figcaption><pre tabindex="0"><code>async function call(method: string, path: string, body?: unknown): Promise&lt;Response&gt; {
+  const headers: Record&lt;string, string&gt; = {}
+  const csrf = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/)?.[1]
+  if (method !== &#x27;GET&#x27; &amp;&amp; csrf) headers[&#x27;X-XSRF-TOKEN&#x27;] = decodeURIComponent(csrf)
+  if (body !== undefined) headers[&#x27;Content-Type&#x27;] = &#x27;application/json&#x27;</code></pre></figure></div></div></section>
+<section class="panel" id="navigateur"><h2>Et le certificat du navigateur ?</h2><div class="prose"><p>Il <strong>vérifie</strong> bien un certificat, celui de HAProxy, mais il n'en <strong>présente</strong> pas. Trois raisons :</p><ul>
+<li><strong>La distribution</strong> : il faudrait installer une clé sur chaque appareil de chaque utilisateur, puis la renouveler.</li>
+<li><strong>L'usage</strong> : le navigateur affiche une fenêtre de sélection peu compréhensible, et la déconnexion fonctionne mal.</li>
+<li><strong>Le sens</strong> : un certificat identifie ici une application. Or l'utilisateur peut modifier le code d'une page web. Une personne se prouve mieux en se connectant.</li>
+</ul><p>La chaîne de preuves reste complète : la personne se connecte chez Keycloak, le navigateur reçoit un cookie, et <code>web</code> présente son propre certificat à l'API.</p></div></section>
+<section class="panel" id="ce-qu-il-reste-a-savoir"><h2>Ce qu'il reste à savoir</h2><div class="prose columns"><p><strong>La limite.</strong> Contrairement au jeton, le cookie du navigateur n'est lié à aucun certificat. Volé sur le poste de l'utilisateur, il fonctionnerait ailleurs jusqu'à la fin de la session. Des sessions courtes et des postes bien gérés réduisent ce risque. Une entreprise peut aussi installer des certificats sur ses postes et les faire vérifier par HAProxy.</p><p><strong>L'avertissement affiché dans le lab.</strong> Le navigateur ne connaît pas notre autorité locale. En passant outre, vous renoncez à sa vérification : rien ne distingue plus HAProxy d'un imposteur. Pour la rétablir, importez <code>~/.zero-trust-api/ca.crt</code> dans les autorités de confiance du navigateur. Protégez alors <code>ca.key</code> : celui qui la détient pourrait imiter n'importe quel site auprès de ce navigateur.</p></div></section>
+<nav class="pager" aria-label="Page précédente et suivante"><a rel="prev" href="flux.html#les-protections"><b>Précédent</b> <span>Cartographier les flux réseau</span></a><a rel="next" href="activites.html"><b>Suivant</b> <span>Suivre les échanges pas à pas</span></a></nav>
+</main>
+</body>
+</html>

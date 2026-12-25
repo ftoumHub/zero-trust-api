@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Placer une entrée unique · Application zero-trust</title>
+<meta name="description" content="Tutoriel étape par étape : mTLS, jetons liés, autorisation par document, avec Spring Boot, Vue, Keycloak et des vues ArchiMate.">
+<link rel="stylesheet" href="style.css">
+<script src="site.js" defer></script>
+</head>
+<body class="step">
+<header>
+<a class="name" href="index.html">Application zero-trust</a>
+<details class="menu"><summary>Sommaire</summary><nav class="summary" aria-label="Sommaire"><section><h2>Découvrir</h2><ol start="1"><li><a href="pourquoi.html">Comprendre l'objectif</a></li><li><a href="ensemble.html">Voir le système dans son ensemble</a></li><li><a href="briques.html">Connaître chaque brique</a></li><li><a href="lancer.html">Lancer le projet</a></li></ol></section><section><h2>Vérifier chaque requête</h2><ol start="5"><li><a href="identites.html">Donner une identité à chaque application</a></li><li><a href="mtls.html">Exiger un certificat à chaque connexion</a></li><li><a href="jeton.html">Valider l'utilisateur et lier son jeton</a></li><li><a href="role.html">Réserver l'écriture à un rôle</a></li><li><a href="decision.html">Décider document par document</a></li><li><a href="code.html">Suivre le rôle dans le code</a></li></ol></section><section><h2>Protéger l'ensemble</h2><ol start="11"><li><a href="infrastructure.html">Cloisonner l'infrastructure</a></li><li><a href="entree.html" aria-current="page">Placer une entrée unique</a></li><li><a href="certificats.html">Confier les certificats à Vault</a></li><li><a href="flux.html">Cartographier les flux réseau</a></li><li><a href="frontend.html">Ajouter un frontend sans exposer de jeton</a></li></ol></section><section><h2>Voir et essayer</h2><ol start="16"><li><a href="activites.html">Suivre les échanges pas à pas</a></li><li><a href="utiliser.html">Utiliser l'application</a></li><li><a href="attaquer.html">Essayer de contourner les contrôles</a></li></ol></section><section><h2>Continuer</h2><ol start="19"><li><a href="exploiter.html">Entretenir l'installation</a></li><li><a href="production.html">Aller vers la production</a></li><li><a href="ressources.html">Approfondir chaque technologie</a></li></ol></section></nav></details>
+<a href="https://github.com/ftoumHub/zero-trust-api">Code source</a>
+</header>
+<main>
+<h1><span>12.</span> Placer une entrée unique</h1>
+<nav class="tabs" aria-label="Dans cette page"><a href="#entree">Le principe</a><a href="#aiguiller-et-limiter">Aiguiller et limiter</a><a href="#l-effet-d-une-rafale">L'effet d'une rafale</a><a href="#rechiffrer">Rechiffrer</a></nav>
+<section class="panel" id="entree"><h2>Le principe</h2><div class="row wide"><div><p>Trois services exposés, c'est trois surfaces d'attaque et aucun endroit où freiner un abus. HAProxy devient la seule porte. Il filtre et limite, mais ne décide d'aucun accès aux données : s'il se trompe, l'API vérifie encore tout.</p><p>Le piège classique est de tout déchiffrer à l'entrée. Devant l'API, le certificat du client s'arrêterait au proxy, et avec lui la preuve d'identité et la liaison du jeton. Il faut donc deux traitements :</p></div><div><figure class="diagram"><a href="diagrams/entry.svg" title="Ouvrir le schéma entier"><img src="diagrams/entry.svg" width="980" height="514" alt="Vue de l&#x27;entrée : ce que HAProxy déchiffre, et ce qu&#x27;il relaie sans y toucher"></a><figcaption>Les navigateurs n'ont pas de certificat : leur trafic peut être ouvert et filtré. Celui des clients à certificat traverse sans être ouvert.</figcaption></figure></div></div></section>
+<section class="panel" id="aiguiller-et-limiter"><h2>Aiguiller et limiter</h2><div class="row"><div><p>L'aiguillage se fait sur le nom demandé, visible au début de la connexion TLS avant tout déchiffrement :</p></div><div><figure class="code"><figcaption><a href="https://github.com/ftoumHub/zero-trust-api/blob/main/infra/haproxy.cfg#L29-L35">infra/haproxy.cfg</a></figcaption><pre tabindex="0"><code>acl api req.ssl_sni -i api.localhost
+acl web req.ssl_sni -i app.localhost auth.localhost
+tcp-request content accept if api or web
+tcp-request content reject if { req.ssl_hello_type 1 }
+tcp-request content reject if WAIT_END
+use_backend api if api
+use_backend to_browsers if web</code></pre></figure></div></div>
+<div class="row"><div><p>Côté navigateurs, le nombre de requêtes est limité par adresse IP, plus sévèrement pour l'envoi d'un mot de passe :</p></div><div><figure class="code"><figcaption><a href="https://github.com/ftoumHub/zero-trust-api/blob/main/infra/haproxy.cfg#L61-L67">infra/haproxy.cfg</a></figcaption><pre tabindex="0"><code># Limites par adresse IP
+http-request track-sc0 src table app_rate if app
+http-request deny deny_status 429 if app { sc_http_req_rate(0,app_rate) gt 100 }
+acl login method POST
+acl login_path path_sub /login-actions/authenticate
+http-request track-sc1 src table login_rate if auth login login_path
+http-request deny deny_status 429 if auth login login_path { sc_http_req_rate(1,login_rate) gt 10 }</code></pre></figure></div></div></section>
+<section class="panel" id="l-effet-d-une-rafale"><h2>L'effet d'une rafale</h2><div class="row"><div><p>Le parcours Playwright envoie 150 requêtes d'un coup. HAProxy répond 429 à celles de trop, avant qu'elles n'atteignent l'application, et l'interface l'explique.</p></div><div><figure class="shot"><a href="images/19-limite-debit.png" title="Ouvrir en grand"><img src="images/19-limite-debit.png" width="1280" height="800" loading="lazy" alt="Après une rafale de 150 requêtes, alice est freinée. L&#x27;accès revient seul en quelques secondes."></a><figcaption>Après une rafale de 150 requêtes, alice est freinée. L'accès revient seul en quelques secondes.</figcaption></figure></div></div></section>
+<section class="panel" id="rechiffrer"><h2>Rechiffrer</h2><div class="row"><div><p>Le trafic est ensuite rechiffré. HAProxy vérifie le certificat de <code>web</code> et présente le sien : <code>web</code> refuse toute connexion sans certificat, si bien qu'on ne peut pas contourner les limites en l'appelant directement.</p></div><div><figure class="code"><figcaption><a href="https://github.com/ftoumHub/zero-trust-api/blob/main/infra/haproxy.cfg#L81-L81">infra/haproxy.cfg</a></figcaption><pre tabindex="0"><code>server web web:8444 ssl verify required ca-file /infra/ca.crt verifyhost web sni str(web) crt /certs/service.crt</code></pre></figure></div></div>
+<div class="prose"><p><strong>L'administration est à part.</strong> Par l'entrée publique, la console de Keycloak répond 404. Elle n'est accessible que par le port 9443, à réserver au réseau d'administration en production. Cette entrée sert aussi aux clients qui s'authentifient par certificat auprès de Keycloak.</p></div></section>
+<nav class="pager" aria-label="Page précédente et suivante"><a rel="prev" href="infrastructure.html#empecher-les-donnees-de-sortir"><b>Précédent</b> <span>Cloisonner l'infrastructure</span></a><a rel="next" href="certificats.html"><b>Suivant</b> <span>Confier les certificats à Vault</span></a></nav>
+</main>
+</body>
+</html>

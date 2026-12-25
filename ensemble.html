@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voir le système dans son ensemble · Application zero-trust</title>
+<meta name="description" content="Tutoriel étape par étape : mTLS, jetons liés, autorisation par document, avec Spring Boot, Vue, Keycloak et des vues ArchiMate.">
+<link rel="stylesheet" href="style.css">
+<script src="site.js" defer></script>
+</head>
+<body class="step">
+<header>
+<a class="name" href="index.html">Application zero-trust</a>
+<details class="menu"><summary>Sommaire</summary><nav class="summary" aria-label="Sommaire"><section><h2>Découvrir</h2><ol start="1"><li><a href="pourquoi.html">Comprendre l'objectif</a></li><li><a href="ensemble.html" aria-current="page">Voir le système dans son ensemble</a></li><li><a href="briques.html">Connaître chaque brique</a></li><li><a href="lancer.html">Lancer le projet</a></li></ol></section><section><h2>Vérifier chaque requête</h2><ol start="5"><li><a href="identites.html">Donner une identité à chaque application</a></li><li><a href="mtls.html">Exiger un certificat à chaque connexion</a></li><li><a href="jeton.html">Valider l'utilisateur et lier son jeton</a></li><li><a href="role.html">Réserver l'écriture à un rôle</a></li><li><a href="decision.html">Décider document par document</a></li><li><a href="code.html">Suivre le rôle dans le code</a></li></ol></section><section><h2>Protéger l'ensemble</h2><ol start="11"><li><a href="infrastructure.html">Cloisonner l'infrastructure</a></li><li><a href="entree.html">Placer une entrée unique</a></li><li><a href="certificats.html">Confier les certificats à Vault</a></li><li><a href="flux.html">Cartographier les flux réseau</a></li><li><a href="frontend.html">Ajouter un frontend sans exposer de jeton</a></li></ol></section><section><h2>Voir et essayer</h2><ol start="16"><li><a href="activites.html">Suivre les échanges pas à pas</a></li><li><a href="utiliser.html">Utiliser l'application</a></li><li><a href="attaquer.html">Essayer de contourner les contrôles</a></li></ol></section><section><h2>Continuer</h2><ol start="19"><li><a href="exploiter.html">Entretenir l'installation</a></li><li><a href="production.html">Aller vers la production</a></li><li><a href="ressources.html">Approfondir chaque technologie</a></li></ol></section></nav></details>
+<a href="https://github.com/ftoumHub/zero-trust-api">Code source</a>
+</header>
+<main>
+<h1><span>2.</span> Voir le système dans son ensemble</h1>
+<nav class="tabs" aria-label="Dans cette page"><a href="#ensemble">Vue générale</a><a href="#vue-par-couches">Vue par couches</a></nav>
+<section class="panel" id="ensemble"><h2>Vue générale</h2><div class="row wide"><div><p>Le métier est volontairement simple, pour laisser la place à la sécurité. Des personnes créent et lisent des documents classés <em>public</em>, <em>interne</em> ou <em>confidentiel</em>.</p></div><div><figure class="diagram"><a href="diagrams/overview.svg" title="Ouvrir le schéma entier"><img src="diagrams/overview.svg" width="1000" height="634" alt="Schéma général : les briques du projet et ce qu&#x27;elles s&#x27;échangent"></a><figcaption>Vue simplifiée. Toute demande entre par HAProxy, et l'API décide en dernier. Les étapes suivantes détaillent chaque liaison.</figcaption></figure></div></div></section>
+<section class="panel" id="vue-par-couches"><h2>Vue par couches</h2><div class="row wide"><div><p>Le même système, rangé cette fois par couches :</p></div><div><figure class="diagram"><a href="diagrams/layers.svg" title="Ouvrir le schéma entier"><img src="diagrams/layers.svg" width="1130" height="684" alt="Vue en couches : du métier à l&#x27;infrastructure"></a><figcaption>De haut en bas : ce que font les utilisateurs, les services qu'ils utilisent, les applications qui les rendent, puis ce qui les héberge.</figcaption></figure></div></div></section>
+<nav class="pager" aria-label="Page précédente et suivante"><a rel="prev" href="pourquoi.html#lire-les-diagrammes"><b>Précédent</b> <span>Comprendre l'objectif</span></a><a rel="next" href="briques.html"><b>Suivant</b> <span>Connaître chaque brique</span></a></nav>
+</main>
+</body>
+</html>

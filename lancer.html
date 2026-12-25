@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lancer le projet · Application zero-trust</title>
+<meta name="description" content="Tutoriel étape par étape : mTLS, jetons liés, autorisation par document, avec Spring Boot, Vue, Keycloak et des vues ArchiMate.">
+<link rel="stylesheet" href="style.css">
+<script src="site.js" defer></script>
+</head>
+<body class="step">
+<header>
+<a class="name" href="index.html">Application zero-trust</a>
+<details class="menu"><summary>Sommaire</summary><nav class="summary" aria-label="Sommaire"><section><h2>Découvrir</h2><ol start="1"><li><a href="pourquoi.html">Comprendre l'objectif</a></li><li><a href="ensemble.html">Voir le système dans son ensemble</a></li><li><a href="briques.html">Connaître chaque brique</a></li><li><a href="lancer.html" aria-current="page">Lancer le projet</a></li></ol></section><section><h2>Vérifier chaque requête</h2><ol start="5"><li><a href="identites.html">Donner une identité à chaque application</a></li><li><a href="mtls.html">Exiger un certificat à chaque connexion</a></li><li><a href="jeton.html">Valider l'utilisateur et lier son jeton</a></li><li><a href="role.html">Réserver l'écriture à un rôle</a></li><li><a href="decision.html">Décider document par document</a></li><li><a href="code.html">Suivre le rôle dans le code</a></li></ol></section><section><h2>Protéger l'ensemble</h2><ol start="11"><li><a href="infrastructure.html">Cloisonner l'infrastructure</a></li><li><a href="entree.html">Placer une entrée unique</a></li><li><a href="certificats.html">Confier les certificats à Vault</a></li><li><a href="flux.html">Cartographier les flux réseau</a></li><li><a href="frontend.html">Ajouter un frontend sans exposer de jeton</a></li></ol></section><section><h2>Voir et essayer</h2><ol start="16"><li><a href="activites.html">Suivre les échanges pas à pas</a></li><li><a href="utiliser.html">Utiliser l'application</a></li><li><a href="attaquer.html">Essayer de contourner les contrôles</a></li></ol></section><section><h2>Continuer</h2><ol start="19"><li><a href="exploiter.html">Entretenir l'installation</a></li><li><a href="production.html">Aller vers la production</a></li><li><a href="ressources.html">Approfondir chaque technologie</a></li></ol></section></nav></details>
+<a href="https://github.com/ftoumHub/zero-trust-api">Code source</a>
+</header>
+<main>
+<h1><span>4.</span> Lancer le projet</h1>
+<nav class="tabs" aria-label="Dans cette page"><a href="#lancer">Démarrer</a><a href="#les-comptes">Les comptes</a><a href="#la-page-d-accueil">La page d'accueil</a></nav>
+<section class="panel" id="lancer"><h2>Démarrer</h2><div class="row alone"><div><pre tabindex="0"><code>git clone https://github.com/ftoumHub/zero-trust-api.git
+cd zero-trust-api
+./scripts/lab.sh up</code></pre></div></div>
+<div class="prose"><p>Sous Windows, lancez ces commandes dans WSL. Le premier démarrage construit les images, puis Keycloak met une à deux minutes à répondre.</p></div></section>
+<section class="panel" id="les-comptes"><h2>Les comptes</h2><div class="row"><div><p>Les mots de passe sont générés pour vous. Pour les afficher :</p></div><div><pre tabindex="0"><code>cat ~/.zero-trust-api/.env</code></pre><div class="table"><table>
+<tr><th>Compte</th><th>Mot de passe</th><th>Département</th><th>Habilitation</th></tr>
+<tr><td><code>alice</code></td><td><code>DEMO_PASSWORD</code></td><td>finance</td><td>CONFIDENTIAL</td></tr>
+<tr><td><code>bob</code></td><td><code>DEMO_PASSWORD</code></td><td>it</td><td>INTERNAL</td></tr>
+<tr><td><code>diane</code>, lecture seule</td><td><code>DEMO_PASSWORD</code></td><td>finance</td><td>CONFIDENTIAL</td></tr>
+<tr><td><code>admin</code>, console Keycloak</td><td><code>KEYCLOAK_ADMIN_PASSWORD</code></td><td></td><td></td></tr>
+</table></div></div></div></section>
+<section class="panel" id="la-page-d-accueil"><h2>La page d'accueil</h2><div class="row"><div><p class="check"><strong>À vérifier :</strong> <code>https://app.localhost:8443</code> affiche la page d'accueil. Les noms en <code>.localhost</code> désignent votre propre machine, sans rien configurer. Le navigateur vous avertit que le certificat est inconnu : c'est normal, il vient d'une autorité locale créée pour vous.</p></div><div><figure class="shot"><a href="images/01-accueil.png" title="Ouvrir en grand"><img src="images/01-accueil.png" width="1280" height="800" loading="lazy" alt="Page d&#x27;accueil. Sans session, aucune donnée n&#x27;est affichée."></a><figcaption>Page d'accueil. Sans session, aucune donnée n'est affichée.</figcaption></figure></div></div></section>
+<nav class="pager" aria-label="Page précédente et suivante"><a rel="prev" href="briques.html#playwright"><b>Précédent</b> <span>Connaître chaque brique</span></a><a rel="next" href="identites.html"><b>Suivant</b> <span>Donner une identité à chaque application</span></a></nav>
+</main>
+</body>
+</html>

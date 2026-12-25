@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Confier les certificats à Vault · Application zero-trust</title>
+<meta name="description" content="Tutoriel étape par étape : mTLS, jetons liés, autorisation par document, avec Spring Boot, Vue, Keycloak et des vues ArchiMate.">
+<link rel="stylesheet" href="style.css">
+<script src="site.js" defer></script>
+</head>
+<body class="step">
+<header>
+<a class="name" href="index.html">Application zero-trust</a>
+<details class="menu"><summary>Sommaire</summary><nav class="summary" aria-label="Sommaire"><section><h2>Découvrir</h2><ol start="1"><li><a href="pourquoi.html">Comprendre l'objectif</a></li><li><a href="ensemble.html">Voir le système dans son ensemble</a></li><li><a href="briques.html">Connaître chaque brique</a></li><li><a href="lancer.html">Lancer le projet</a></li></ol></section><section><h2>Vérifier chaque requête</h2><ol start="5"><li><a href="identites.html">Donner une identité à chaque application</a></li><li><a href="mtls.html">Exiger un certificat à chaque connexion</a></li><li><a href="jeton.html">Valider l'utilisateur et lier son jeton</a></li><li><a href="role.html">Réserver l'écriture à un rôle</a></li><li><a href="decision.html">Décider document par document</a></li><li><a href="code.html">Suivre le rôle dans le code</a></li></ol></section><section><h2>Protéger l'ensemble</h2><ol start="11"><li><a href="infrastructure.html">Cloisonner l'infrastructure</a></li><li><a href="entree.html">Placer une entrée unique</a></li><li><a href="certificats.html" aria-current="page">Confier les certificats à Vault</a></li><li><a href="flux.html">Cartographier les flux réseau</a></li><li><a href="frontend.html">Ajouter un frontend sans exposer de jeton</a></li></ol></section><section><h2>Voir et essayer</h2><ol start="16"><li><a href="activites.html">Suivre les échanges pas à pas</a></li><li><a href="utiliser.html">Utiliser l'application</a></li><li><a href="attaquer.html">Essayer de contourner les contrôles</a></li></ol></section><section><h2>Continuer</h2><ol start="19"><li><a href="exploiter.html">Entretenir l'installation</a></li><li><a href="production.html">Aller vers la production</a></li><li><a href="ressources.html">Approfondir chaque technologie</a></li></ol></section></nav></details>
+<a href="https://github.com/ftoumHub/zero-trust-api">Code source</a>
+</header>
+<main>
+<h1><span>13.</span> Confier les certificats à Vault</h1>
+<nav class="tabs" aria-label="Dans cette page"><a href="#certificats">Le principe</a><a href="#role-et-agent">Rôle et agent</a><a href="#fichiers">Où sont les fichiers</a><a href="#le-detail">Le détail</a><a href="#leur-format">Leur format</a><a href="#ne-deconnecter-personne">Ne déconnecter personne</a><a href="#le-verifier">Le vérifier</a><a href="#les-limites">Les limites</a></nav>
+<section class="panel" id="certificats"><h2>Le principe</h2><div class="row wide"><div><p>Toute la sécurité repose maintenant sur des certificats. S'ils durent des mois et que n'importe quel script peut en créer, le problème n'a fait que se déplacer. HashiCorp Vault devient l'autorité qui les délivre : pour 24 heures, et à chacun le sien.</p></div><div><figure class="diagram"><a href="diagrams/certificates.svg" title="Ouvrir le schéma entier"><img src="diagrams/certificates.svg" width="980" height="524" alt="Vue des certificats : comment web obtient et renouvelle son identité"></a><figcaption>L'exemple de web. Chaque service a son propre agent, son propre rôle et son propre volume.</figcaption></figure></div></div></section>
+<section class="panel" id="role-et-agent"><h2>Rôle et agent</h2><div class="row"><div><p>Un rôle fixe les noms qu'un service peut demander. Une politique lui interdit tout le reste :</p></div><div><figure class="code"><figcaption><a href="https://github.com/ftoumHub/zero-trust-api/blob/main/scripts/vault.sh#L53-L54">scripts/vault.sh</a></figcaption><pre tabindex="0"><code># Un service ne peut demander que son propre certificat, rien d&#x27;autre.
+printf &#x27;path &quot;pki/issue/%s&quot; { capabilities = [&quot;update&quot;] }\n&#x27; &quot;$1&quot; | v policy write &quot;$1&quot; - &gt;/dev/null</code></pre></figure></div></div>
+<div class="row"><div><p>L'agent demande le certificat, l'écrit en mémoire, puis le renouvelle à mi-vie. L'ancien reste valable douze heures, le temps que tout le monde passe au nouveau :</p></div><div><figure class="code"><figcaption><a href="https://github.com/ftoumHub/zero-trust-api/blob/main/infra/vault/agent.hcl#L17-L19">infra/vault/agent.hcl</a></figcaption><pre tabindex="0"><code>template_config {
+  # Renouvellement à mi-vie : l&#x27;ancien certificat reste valable le temps que tout le monde passe au nouveau.
+  lease_renewal_threshold = 0.5</code></pre></figure></div></div></section>
+<section class="panel" id="fichiers"><h2>Où sont les fichiers</h2><div class="row wide alone"><div><figure class="diagram"><a href="diagrams/files.svg" title="Ouvrir le schéma entier"><img src="diagrams/files.svg" width="1000" height="524" alt="Vue des fichiers : où se trouvent les certificats, et sous quel nom"></a><figcaption>Les flèches vont de celui qui lit vers le fichier. Seule la partie publique de l'autorité racine entre dans les conteneurs.</figcaption></figure></div></div></section>
+<section class="panel" id="le-detail"><h2>Le détail</h2><div class="row alone"><div><div class="table"><table>
+<tr><th>Fichier</th><th>Emplacement</th><th>Contenu</th><th>Utilisé par</th></tr>
+<tr><td><code>ca.crt</code>, <code>ca.key</code></td><td><code>~/.zero-trust-api</code></td><td>Autorité racine, 365 jours</td><td>Signe l'intermédiaire de Vault, le certificat de Vault et ceux des clients de démonstration</td></tr>
+<tr><td><code>vault.crt</code>, <code>vault.key</code></td><td><code>~/.zero-trust-api</code>, copiés dans <code>/tls</code></td><td>Certificat de Vault, 30 jours</td><td>Vault</td></tr>
+<tr><td><code>documents-cli</code>, <code>reporting</code>, <code>unknown</code> <code>.crt</code> et <code>.key</code></td><td><code>~/.zero-trust-api</code></td><td>Clients de démonstration, 30 jours</td><td><code>demo.sh</code></td></tr>
+<tr><td><code>service.crt</code>, <code>service.key</code></td><td><code>/certs</code> de chaque service, volume <code>tls-*</code> en mémoire</td><td>Certificat du service, 24 heures</td><td>Le service ; PostgreSQL en fait une copie dans <code>/tls</code></td></tr>
+<tr><td><code>ca.crt</code></td><td><code>/infra</code> de chaque service</td><td>Copie de l'autorité racine, sans sa clé</td><td>Tous, pour vérifier les autres</td></tr>
+<tr><td>Clé intermédiaire</td><td>Volume <code>vault-data</code>, chiffrée</td><td>Autorité qui signe les services, 90 jours</td><td>Vault seul</td></tr>
+</table></div></div></div></section>
+<section class="panel" id="leur-format"><h2>Leur format</h2><div class="row"><div><p>Tous ces fichiers suivent les mêmes règles :</p><ul>
+<li><strong>Certificats</strong> (<code>.crt</code>) : X.509 au format PEM, un texte qui commence par <code>BEGIN CERTIFICATE</code>. <code>service.crt</code> en contient deux : celui du service, puis celui de l'autorité intermédiaire, pour que l'interlocuteur puisse remonter jusqu'à la racine.</li>
+<li><strong>Clés privées</strong> (<code>.key</code>) : PKCS#8 au format PEM, non chiffrées, sur la courbe elliptique P-256. Leur protection vient des droits du fichier, lisible par son seul propriétaire.</li>
+<li><strong>Pas de magasin Java</strong> (JKS ou PKCS#12) : Spring Boot lit directement le PEM, comme HAProxy, Keycloak et PostgreSQL.</li>
+</ul><p>Lab démarré, affichez le certificat actuel de <code>web</code> :</p></div><div><pre tabindex="0"><code>docker compose --env-file ~/.zero-trust-api/.env exec -T agent-web cat /certs/service.crt | openssl x509 -noout -text</code></pre></div></div></section>
+<section class="panel" id="ne-deconnecter-personne"><h2>Ne déconnecter personne</h2><div class="row"><div><p>Voici le piège du renouvellement. Un jeton est lié au certificat de <code>web</code>. Si <code>web</code> change de certificat, tous les jetons en cours deviennent inutilisables, et tous les utilisateurs sont déconnectés deux fois par jour.</p><p><code>web</code> garde donc ses certificats encore valables, et choisit pour chaque jeton celui auquel il est lié :</p></div><div><figure class="code"><figcaption><a href="https://github.com/ftoumHub/zero-trust-api/blob/main/web/src/main/java/com/example/web/MtlsClients.java#L48-L51">web/src/main/java/com/example/web/MtlsClients.java</a></figcaption><pre tabindex="0"><code>ClientHttpRequestFactory boundTo(String token) {
+    String thumbprint = thumbprintIn(token);
+    return generations.stream().filter(g -&gt; g.thumbprint().equals(thumbprint)).findFirst()
+            .map(Generation::factory).orElseGet(this::current);</code></pre></figure></div></div></section>
+<section class="panel" id="le-verifier"><h2>Le vérifier</h2><div class="row"><div><p>Ce test connecte alice, renouvelle les cinq certificats d'un coup, puis essaie d'obtenir l'identité de l'API avec les droits de <code>web</code>.</p></div><div><pre tabindex="0"><code>./scripts/test-rotation.sh</code></pre><pre tabindex="0"><code>ok    200  alice est connectée
+ok    aucun  service présentant encore l'ancien certificat
+ok    200  alice, connectée avant, l'est toujours
+ok    200  bob se connecte après le renouvellement
+ok    effacé  identifiant de départ de web
+ok    refusé  web demande le certificat de l'API</code></pre></div></div></section>
+<section class="panel" id="les-limites"><h2>Les limites</h2><div class="prose"><ul>
+<li><strong>Le premier secret.</strong> Pour prouver qui il est, l'agent a besoin d'un identifiant déposé par le script. Il ne sert qu'une fois et expire en dix minutes, mais il existe. Sur Kubernetes, la plateforme fournirait cette preuve.</li>
+<li><strong>L'ouverture de Vault.</strong> Il démarre verrouillé. Le lab garde la clé d'ouverture et le jeton administrateur dans <code>~/.zero-trust-api</code> ; en production, on répartit la clé entre plusieurs personnes ou on la confie à un service dédié.</li>
+</ul><p>Vault est distribué sous licence BUSL, qui n'est pas une licence libre. <a href="https://openbao.org/">OpenBao</a>, son dérivé libre, offre les mêmes fonctions ; ce projet n'a pas été testé avec lui.</p></div></section>
+<nav class="pager" aria-label="Page précédente et suivante"><a rel="prev" href="entree.html#rechiffrer"><b>Précédent</b> <span>Placer une entrée unique</span></a><a rel="next" href="flux.html"><b>Suivant</b> <span>Cartographier les flux réseau</span></a></nav>
+</main>
+</body>
+</html>

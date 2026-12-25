@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Réserver l'écriture à un rôle · Application zero-trust</title>
+<meta name="description" content="Tutoriel étape par étape : mTLS, jetons liés, autorisation par document, avec Spring Boot, Vue, Keycloak et des vues ArchiMate.">
+<link rel="stylesheet" href="style.css">
+<script src="site.js" defer></script>
+</head>
+<body class="step">
+<header>
+<a class="name" href="index.html">Application zero-trust</a>
+<details class="menu"><summary>Sommaire</summary><nav class="summary" aria-label="Sommaire"><section><h2>Découvrir</h2><ol start="1"><li><a href="pourquoi.html">Comprendre l'objectif</a></li><li><a href="ensemble.html">Voir le système dans son ensemble</a></li><li><a href="briques.html">Connaître chaque brique</a></li><li><a href="lancer.html">Lancer le projet</a></li></ol></section><section><h2>Vérifier chaque requête</h2><ol start="5"><li><a href="identites.html">Donner une identité à chaque application</a></li><li><a href="mtls.html">Exiger un certificat à chaque connexion</a></li><li><a href="jeton.html">Valider l'utilisateur et lier son jeton</a></li><li><a href="role.html" aria-current="page">Réserver l'écriture à un rôle</a></li><li><a href="decision.html">Décider document par document</a></li><li><a href="code.html">Suivre le rôle dans le code</a></li></ol></section><section><h2>Protéger l'ensemble</h2><ol start="11"><li><a href="infrastructure.html">Cloisonner l'infrastructure</a></li><li><a href="entree.html">Placer une entrée unique</a></li><li><a href="certificats.html">Confier les certificats à Vault</a></li><li><a href="flux.html">Cartographier les flux réseau</a></li><li><a href="frontend.html">Ajouter un frontend sans exposer de jeton</a></li></ol></section><section><h2>Voir et essayer</h2><ol start="16"><li><a href="activites.html">Suivre les échanges pas à pas</a></li><li><a href="utiliser.html">Utiliser l'application</a></li><li><a href="attaquer.html">Essayer de contourner les contrôles</a></li></ol></section><section><h2>Continuer</h2><ol start="19"><li><a href="exploiter.html">Entretenir l'installation</a></li><li><a href="production.html">Aller vers la production</a></li><li><a href="ressources.html">Approfondir chaque technologie</a></li></ol></section></nav></details>
+<a href="https://github.com/ftoumHub/zero-trust-api">Code source</a>
+</header>
+<main>
+<h1><span>8.</span> Réserver l'écriture à un rôle</h1>
+<nav class="tabs" aria-label="Dans cette page"><a href="#role">Le principe</a><a href="#lier">Lier le rôle au scope</a><a href="#le-fichier-importe">Le fichier importé</a><a href="#a-chaque-jeton">À chaque jeton</a><a href="#prise-d-effet">Prise d'effet</a><a href="#role-scope-ou-attribut">Rôle, scope ou attribut ?</a></nav>
+<section class="panel" id="role"><h2>Le principe</h2><div class="row wide"><div><p>Un <strong>scope</strong> dit ce que le jeton permet : <code>documents:write</code> autorise à écrire. Un <strong>rôle</strong> dit ce qu'est une personne : <code>redacteur</code>. Par défaut, Keycloak ne fait aucun lien entre les deux. Dès que l'application demande <code>documents:write</code>, il l'accorde à tout le monde.</p><p>Il faut donc lui dire que ce scope est réservé aux personnes qui ont ce rôle :</p></div><div><figure class="diagram"><a href="diagrams/role.svg" title="Ouvrir le schéma entier"><img src="diagrams/role.svg" width="980" height="444" alt="Vue des droits d&#x27;écriture : du rôle de la personne au scope du jeton"></a><figcaption>Diane n'a pas le rôle. Elle se connecte normalement, mais son jeton ne contient pas le droit d'écrire.</figcaption></figure></div></div></section>
+<section class="panel" id="lier"><h2>Lier le rôle au scope</h2><div class="row"><div><p>C'est déjà fait dans ce projet. Voici comment le reproduire dans la console, royaume <strong>zero-trust</strong> :</p><ol>
+<li><strong>Créer le rôle.</strong> Menu <strong>Realm roles</strong>, bouton <strong>Create role</strong>, nom <code>redacteur</code>, puis <strong>Save</strong>. À ce stade, il n'a aucun effet.</li>
+<li><strong>Le donner aux personnes.</strong> Menu <strong>Users</strong>, ouvrir la personne, onglet <strong>Role mapping</strong>, <strong>Assign role</strong>, <strong>Realm roles</strong>, cocher <code>redacteur</code>, <strong>Assign</strong>.</li>
+<li><strong>Le lier au scope.</strong> Menu <strong>Client scopes</strong>, ouvrir <code>documents:write</code>, onglet <strong>Scope</strong>, <strong>Assign role</strong>, <strong>Realm roles</strong>, cocher <code>redacteur</code>, <strong>Assign</strong>.</li>
+</ol><p>L'ordre compte sur un système en service : dès la troisième étape, une personne sans le rôle ne peut plus écrire.</p></div><div><figure class="shot"><a href="images/07-keycloak-role-scope.png" title="Ouvrir en grand"><img src="images/07-keycloak-role-scope.png" width="1280" height="800" loading="lazy" alt="Client scopes, documents:write, onglet Scope. Tant que cette liste est vide, tout le monde reçoit le scope."></a><figcaption>Client scopes, documents:write, onglet Scope. Tant que cette liste est vide, tout le monde reçoit le scope.</figcaption></figure></div></div></section>
+<section class="panel" id="le-fichier-importe"><h2>Le fichier importé</h2><div class="row"><div><p>Dans le fichier importé au premier démarrage, le lien tient en quelques lignes :</p></div><div><figure class="code"><figcaption><a href="https://github.com/ftoumHub/zero-trust-api/blob/main/infra/realm.json#L33-L37">infra/realm.json</a></figcaption><pre tabindex="0"><code>&quot;scopeMappings&quot;: [
+  {
+    &quot;clientScope&quot;: &quot;documents:write&quot;,
+    &quot;roles&quot;: [
+      &quot;redacteur&quot;</code></pre></figure></div></div>
+<div class="prose"><p>Ne confondez pas l'onglet <strong>Scope</strong> de <code>documents:write</code> avec l'onglet <strong>Client scopes</strong> d'une application. Le second choisit les scopes que l'application peut demander ; le premier, les personnes qui peuvent les obtenir.</p></div></section>
+<section class="panel" id="a-chaque-jeton"><h2>À chaque jeton</h2><div class="row"><div><ol>
+<li>L'application demande <code>documents:read</code> et <code>documents:write</code>, toujours les deux.</li>
+<li>Pour chaque scope, Keycloak regarde les rôles qui lui sont liés. Aucun rôle : il l'accorde. Un ou plusieurs : la personne doit en avoir au moins un.</li>
+<li>Il retire les autres du jeton, sans erreur. La connexion réussit, avec moins de droits.</li>
+</ol></div><div><div class="table"><table>
+<tr><th>Personne</th><th>Rôle</th><th>Scopes dans son jeton</th><th>Créer un document</th></tr>
+<tr><td>alice, bob</td><td><code>redacteur</code></td><td><code>documents:read documents:write</code></td><td>oui</td></tr>
+<tr><td>diane</td><td>aucun</td><td><code>documents:read</code></td><td>403</td></tr>
+</table></div></div></div></section>
+<section class="panel" id="prise-d-effet"><h2>Prise d'effet</h2><div class="prose"><ul>
+<li><strong>Rôle retiré</strong> : au renouvellement du jeton, soit cinq minutes au plus, sans déconnexion.</li>
+<li><strong>Rôle ajouté</strong> : à la connexion suivante. Un renouvellement ne donne jamais plus de droits que la connexion d'origine.</li>
+</ul><p>Pour vérifier un réglage sans se connecter à la place de quelqu'un : <strong>Clients</strong>, <code>documents-web</code>, onglet <strong>Client scopes</strong>, puis <strong>Evaluate</strong>. Ajoutez <code>documents:write</code>, choisissez une personne, et Keycloak montre le jeton qu'elle recevrait.</p></div></section>
+<section class="panel" id="role-scope-ou-attribut"><h2>Rôle, scope ou attribut ?</h2><div class="row alone"><div><div class="table"><table>
+<tr><th></th><th>Question</th><th>Exemple</th></tr>
+<tr><td>Rôle</td><td>Que fait cette personne dans l'organisation ?</td><td><code>redacteur</code></td></tr>
+<tr><td>Scope</td><td>Que permet ce jeton ?</td><td><code>documents:write</code></td></tr>
+<tr><td>Attribut</td><td>Quelle donnée sert à juger un document précis ?</td><td><code>clearance</code>, <code>department</code></td></tr>
+</table></div></div></div>
+<div class="prose"><p>Avoir le rôle ne donne pas tous les documents : il faut encore passer l'étape suivante. La page <a href="code.html">Suivre le rôle dans le code</a> montre les deux ensemble.</p></div></section>
+<nav class="pager" aria-label="Page précédente et suivante"><a rel="prev" href="jeton.html#le-reglage-cote-keycloak"><b>Précédent</b> <span>Valider l'utilisateur et lier son jeton</span></a><a rel="next" href="decision.html"><b>Suivant</b> <span>Décider document par document</span></a></nav>
+</main>
+</body>
+</html>

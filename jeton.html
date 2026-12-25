@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Valider l'utilisateur et lier son jeton · Application zero-trust</title>
+<meta name="description" content="Tutoriel étape par étape : mTLS, jetons liés, autorisation par document, avec Spring Boot, Vue, Keycloak et des vues ArchiMate.">
+<link rel="stylesheet" href="style.css">
+<script src="site.js" defer></script>
+</head>
+<body class="step">
+<header>
+<a class="name" href="index.html">Application zero-trust</a>
+<details class="menu"><summary>Sommaire</summary><nav class="summary" aria-label="Sommaire"><section><h2>Découvrir</h2><ol start="1"><li><a href="pourquoi.html">Comprendre l'objectif</a></li><li><a href="ensemble.html">Voir le système dans son ensemble</a></li><li><a href="briques.html">Connaître chaque brique</a></li><li><a href="lancer.html">Lancer le projet</a></li></ol></section><section><h2>Vérifier chaque requête</h2><ol start="5"><li><a href="identites.html">Donner une identité à chaque application</a></li><li><a href="mtls.html">Exiger un certificat à chaque connexion</a></li><li><a href="jeton.html" aria-current="page">Valider l'utilisateur et lier son jeton</a></li><li><a href="role.html">Réserver l'écriture à un rôle</a></li><li><a href="decision.html">Décider document par document</a></li><li><a href="code.html">Suivre le rôle dans le code</a></li></ol></section><section><h2>Protéger l'ensemble</h2><ol start="11"><li><a href="infrastructure.html">Cloisonner l'infrastructure</a></li><li><a href="entree.html">Placer une entrée unique</a></li><li><a href="certificats.html">Confier les certificats à Vault</a></li><li><a href="flux.html">Cartographier les flux réseau</a></li><li><a href="frontend.html">Ajouter un frontend sans exposer de jeton</a></li></ol></section><section><h2>Voir et essayer</h2><ol start="16"><li><a href="activites.html">Suivre les échanges pas à pas</a></li><li><a href="utiliser.html">Utiliser l'application</a></li><li><a href="attaquer.html">Essayer de contourner les contrôles</a></li></ol></section><section><h2>Continuer</h2><ol start="19"><li><a href="exploiter.html">Entretenir l'installation</a></li><li><a href="production.html">Aller vers la production</a></li><li><a href="ressources.html">Approfondir chaque technologie</a></li></ol></section></nav></details>
+<a href="https://github.com/ftoumHub/zero-trust-api">Code source</a>
+</header>
+<main>
+<h1><span>7.</span> Valider l'utilisateur et lier son jeton</h1>
+<nav class="tabs" aria-label="Dans cette page"><a href="#jeton">Le principe</a><a href="#la-verification">La vérification</a><a href="#le-reglage-cote-keycloak">Le réglage côté Keycloak</a></nav>
+<section class="panel" id="jeton"><h2>Le principe</h2><div class="row wide"><div><p>L'utilisateur est représenté par un jeton JWT signé par Keycloak. Un jeton classique est au porteur : qui le vole peut s'en servir. Ici, Keycloak y inscrit l'empreinte du certificat de l'application qui l'a demandé.</p></div><div><figure class="diagram"><a href="diagrams/cooperation.svg" title="Ouvrir le schéma entier"><img src="diagrams/cooperation.svg" width="980" height="474" alt="Vue de coopération applicative : qui parle à qui, et avec quelle preuve"></a><figcaption>Chaque échange porte sa propre preuve. Le navigateur n'a jamais de jeton d'accès, et la base n'accepte que le certificat de l'API.</figcaption></figure></div></div></section>
+<section class="panel" id="la-verification"><h2>La vérification</h2><div class="row"><div><p>L'API compare cette empreinte au certificat de la connexion en cours. Elle impose aussi l'algorithme de signature, l'émetteur, l'audience et une durée de vie maximale.</p><p>Attention à un détail : Spring vérifie l'empreinte quand elle est présente, mais accepte un jeton qui n'en contient pas. C'est la validation de <code>cnf</code> visible dans ce code qui la rend obligatoire.</p></div><div><figure class="code"><figcaption><a href="https://github.com/ftoumHub/zero-trust-api/blob/main/src/main/java/com/example/zerotrust/security/SecurityConfig.java#L82-L89">src/main/java/com/example/zerotrust/security/SecurityConfig.java</a></figcaption><pre tabindex="0"><code>decoder.setJwtValidator(new DelegatingOAuth2TokenValidator&lt;&gt;(
+        // Dates, émetteur, et concordance de cnf.x5t#S256 avec le certificat mTLS (RFC 8705)
+        JwtValidators.createDefaultWithIssuer(token.issuer()),
+        // Spring ignore l&#x27;absence de cnf ; ici un jeton non lié à un certificat est refusé.
+        new JwtClaimValidator&lt;Object&gt;(&quot;cnf&quot;, cnf -&gt; cnf instanceof Map&lt;?, ?&gt; m &amp;&amp; m.get(&quot;x5t#S256&quot;) instanceof String),
+        new JwtClaimValidator&lt;List&lt;String&gt;&gt;(&quot;aud&quot;, aud -&gt; aud != null &amp;&amp; aud.contains(token.audience())),
+        new JwtClaimValidator&lt;String&gt;(&quot;sub&quot;, sub -&gt; sub != null &amp;&amp; !sub.isBlank()),
+        maxLifetime(token.maxLifetime())));</code></pre></figure></div></div></section>
+<section class="panel" id="le-reglage-cote-keycloak"><h2>Le réglage côté Keycloak</h2><div class="row"><div><p>La liaison s'active application par application, dans la console : <strong>Clients</strong>, <code>documents-web</code>, onglet <strong>Advanced</strong>.</p></div><div><figure class="shot"><a href="images/06-keycloak-jeton-lie.png" title="Ouvrir en grand"><img src="images/06-keycloak-jeton-lie.png" width="1280" height="800" loading="lazy" alt="Les jetons de documents-web sont liés à son certificat."></a><figcaption>Les jetons de documents-web sont liés à son certificat.</figcaption></figure></div></div></section>
+<nav class="pager" aria-label="Page précédente et suivante"><a rel="prev" href="mtls.html#reconnaitre-et-limiter-l-application"><b>Précédent</b> <span>Exiger un certificat à chaque connexion</span></a><a rel="next" href="role.html"><b>Suivant</b> <span>Réserver l'écriture à un rôle</span></a></nav>
+</main>
+</body>
+</html>

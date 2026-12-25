@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 514" role="img" aria-label="Vue de l&#x27;entrée : ce que HAProxy déchiffre, et ce qu&#x27;il relaie sans y toucher" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="14" fill="#1b2624">
+<title>Vue de l&#x27;entrée : ce que HAProxy déchiffre, et ce qu&#x27;il relaie sans y toucher</title>
+<defs>
+<marker id="open" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M1 1l9 5l-9 5" fill="none" stroke="#1b2624" stroke-width="1.3"/></marker>
+<marker id="solid" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M1 1.500l9 4.500l-9 4.500z" fill="#1b2624"/></marker>
+<marker id="hollow" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" refX="13" refY="8" orient="auto"><path d="M1 2l12 6l-12 6z" fill="#fff" stroke="#1b2624" stroke-width="1.2"/></marker>
+<marker id="ball" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="4" refY="5" orient="auto"><circle cx="5" cy="5" r="3.500" fill="#1b2624"/></marker>
+<marker id="diamond" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="12" refX="1" refY="6" orient="auto"><path d="M1 6l7.500-4.500l7.500 4.500l-7.500 4.500z" fill="#1b2624"/></marker>
+</defs>
+<rect width="980" height="514" fill="#fff"/>
+<rect x="10" y="130" width="165" height="64" rx="0" fill="#bdeaf2" stroke="#1b2624"/>
+<g transform="translate(152 137)" fill="none" stroke="#1b2624" stroke-width="1.1"><path d="M4 1h12v14H4z"/><path d="M0.500 3.500h7v3h-7zM0.500 9h7v3h-7z" fill="#bdeaf2"/></g>
+<text x="85.5" y="152.0" text-anchor="middle">Navigateur</text>
+<text x="85.5" y="169" text-anchor="middle" font-size="11.5" font-family="Consolas, Menlo, 'Liberation Mono', monospace">sans certificat</text>
+<text x="85.5" y="184" text-anchor="middle" font-size="11.5" font-family="Consolas, Menlo, 'Liberation Mono', monospace">client</text>
+<rect x="10" y="265" width="165" height="64" rx="0" fill="#bdeaf2" stroke="#1b2624"/>
+<g transform="translate(152 272)" fill="none" stroke="#1b2624" stroke-width="1.1"><path d="M4 1h12v14H4z"/><path d="M0.500 3.500h7v3h-7zM0.500 9h7v3h-7z" fill="#bdeaf2"/></g>
+<text x="85.5" y="285.5" text-anchor="middle">Client à</text>
+<text x="85.5" y="303.5" text-anchor="middle">certificat</text>
+<text x="85.5" y="320.5" text-anchor="middle" font-size="11.5" font-family="Consolas, Menlo, 'Liberation Mono', monospace">documents-cli.crt</text>
+<rect x="10" y="385" width="165" height="64" rx="0" fill="#bdeaf2" stroke="#1b2624"/>
+<g transform="translate(152 392)" fill="none" stroke="#1b2624" stroke-width="1.1"><path d="M4 1h12v14H4z"/><path d="M0.500 3.500h7v3h-7zM0.500 9h7v3h-7z" fill="#bdeaf2"/></g>
+<text x="85.5" y="413.0" text-anchor="middle">Poste</text>
+<text x="85.5" y="431.0" text-anchor="middle">d&#x27;administration</text>
+<rect x="285" y="10" width="420" height="450" rx="0" fill="#bdeaf2" fill-opacity=".45" stroke="#1b2624"/>
+<g transform="translate(682 17)" fill="none" stroke="#1b2624" stroke-width="1.1"><path d="M4 1h12v14H4z"/><path d="M0.500 3.500h7v3h-7zM0.500 9h7v3h-7z" fill="#bdeaf2"/></g>
+<g transform="translate(295 15) scale(0.916667)"><path fill="#169BD6" d="M9.75 13.75h-3.5v-3.5h3.5zm4-4h-3.5v-3.5h3.5zm0 8h-3.5v-3.5h3.5zm4-4h-3.5v-3.5h3.5zm-1-8h-2.5v-2.5h2.5zm-7 0h-2.5v-2.5h2.5zm-4 4h-2.5v-2.5h2.5zm0 7h-2.5v-2.5h2.5zm15 0h-2.5v-2.5h2.5zm0-7h-2.5v-2.5h2.5zM3 6.5H1.5V5H3ZM6.5 3H5V1.5h1.5zm4-1.5H9V0h1.5zm-9 9H0V9h1.5Zm19.5-4V5h1.5v1.5ZM17.5 3V1.5H19V3Zm-4-1.5V0H15v1.5zm9 9V9H24v1.5zM9.75 20.75h-2.5v-2.5h2.5zm7 0h-2.5v-2.5h2.5zM22.5 19H21v-1.5h1.5zM19 22.5h-1.5V21H19ZM15 24h-1.5v-1.5H15Zm9-9h-1.5v-1.5H24ZM1.5 19v-1.5H3V19ZM5 22.5V21h1.5v1.5zM9 24v-1.5h1.5V24Zm-9-9v-1.5h1.5V15Z"/></g>
+<text x="325" y="30" text-anchor="start" font-weight="600">HAProxy</text>
+<rect x="305" y="130" width="160" height="199" rx="10" fill="#bdeaf2" stroke="#1b2624"/>
+<g transform="translate(442 137)" fill="none" stroke="#1b2624" stroke-width="1.1"><path d="M1 5l7-4l7 4v10l-7-4l-7 4z"/></g>
+<text x="378.0" y="225.5" text-anchor="middle">Aiguiller selon</text>
+<text x="378.0" y="243.5" text-anchor="middle">le nom demandé</text>
+<rect x="525" y="80" width="160" height="114" rx="10" fill="#bdeaf2" stroke="#1b2624"/>
+<g transform="translate(662 87)" fill="none" stroke="#1b2624" stroke-width="1.1"><path d="M1 5l7-4l7 4v10l-7-4l-7 4z"/></g>
+<text x="598.0" y="107.5" text-anchor="middle">Déchiffrer,</text>
+<text x="598.0" y="125.5" text-anchor="middle">filtrer,</text>
+<text x="598.0" y="143.5" text-anchor="middle">limiter,</text>
+<text x="598.0" y="161.5" text-anchor="middle">rechiffrer</text>
+<text x="598" y="178.5" text-anchor="middle" font-size="11.5" font-family="Consolas, Menlo, 'Liberation Mono', monospace">/certs/service.crt</text>
+<rect x="525" y="265" width="160" height="64" rx="10" fill="#bdeaf2" stroke="#1b2624"/>
+<g transform="translate(662 272)" fill="none" stroke="#1b2624" stroke-width="1.1"><path d="M1 5l7-4l7 4v10l-7-4l-7 4z"/></g>
+<text x="598.0" y="293.0" text-anchor="middle">Relayer sans</text>
+<text x="598.0" y="311.0" text-anchor="middle">déchiffrer</text>
+<rect x="305" y="385" width="380" height="64" rx="10" fill="#bdeaf2" stroke="#1b2624"/>
+<g transform="translate(662 392)" fill="none" stroke="#1b2624" stroke-width="1.1"><path d="M1 5l7-4l7 4v10l-7-4l-7 4z"/></g>
+<text x="488.0" y="422.0" text-anchor="middle">Relayer l&#x27;entrée privée</text>
+<rect x="805" y="50" width="165" height="64" rx="0" fill="#bdeaf2" stroke="#1b2624"/>
+<g transform="translate(947 57)" fill="none" stroke="#1b2624" stroke-width="1.1"><path d="M4 1h12v14H4z"/><path d="M0.500 3.500h7v3h-7zM0.500 9h7v3h-7z" fill="#bdeaf2"/></g>
+<g transform="translate(815 71) scale(0.916667)"><path fill="#6DB33F" d="m23.693 10.7058-4.73-8.1844c-.4094-.7106-1.4166-1.2942-2.2402-1.2942H7.2725c-.819 0-1.8308.5836-2.2402 1.2942L.307 10.7058c-.4095.7106-.4095 1.873 0 2.5837l4.7252 8.189c.4094.7107 1.4166 1.2943 2.2402 1.2943h9.455c.819 0 1.826-.5836 2.2402-1.2942l4.7252-8.189c.4095-.7107.4095-1.8732 0-2.5838zM10.9763 5.7547c0-.5365.4377-.9742.9742-.9742s.9742.4377.9742.9742v5.8217c0 .5366-.4377.9742-.9742.9742s-.9742-.4376-.9742-.9742zm.9742 12.4294c-3.6427 0-6.6077-2.965-6.6077-6.6077.0047-2.0896.993-4.0521 2.6685-5.304a.8657.8657 0 0 1 1.2142.1788.8657.8657 0 0 1-.1788 1.2143c-2.1602 1.6048-2.612 4.6592-1.0072 6.8194 1.6049 2.1603 4.6593 2.612 6.8195 1.0072 1.2378-.9177 1.9673-2.372 1.9673-3.9157a4.8972 4.8972 0 0 0-1.9861-3.925c-.386-.2824-.466-.8284-.1836-1.2143.2824-.386.8283-.466 1.2143-.1835 1.6895 1.2471 2.6826 3.2238 2.6873 5.3228 0 3.6474-2.965 6.6077-6.6077 6.6077z"/></g>
+<text x="894.5" y="79.5" text-anchor="middle">web</text>
+<text x="894.5" y="96.5" text-anchor="middle" font-size="11.5" font-family="Consolas, Menlo, 'Liberation Mono', monospace">/certs/</text>
+<rect x="805" y="160" width="165" height="64" rx="0" fill="#bdeaf2" stroke="#1b2624"/>
+<g transform="translate(947 167)" fill="none" stroke="#1b2624" stroke-width="1.1"><path d="M4 1h12v14H4z"/><path d="M0.500 3.500h7v3h-7zM0.500 9h7v3h-7z" fill="#bdeaf2"/></g>
+<g transform="translate(815 181) scale(0.916667)"><path fill="#4D4D4D" d="m18.742 1.182-12.493.002C4.155 4.784 2.079 8.393 0 12.002c2.071 3.612 4.162 7.214 6.252 10.816l12.49-.004 3.089-5.404h2.158v-.002H24L23.996 6.59h-2.168zM8.327 4.792h2.081l1.04 1.8-3.12 5.413 3.117 5.403-1.035 1.81H8.327a2047.566 2047.566 0 0 0-4.168-7.204C5.547 9.606 6.937 7.2 8.327 4.792Zm6.241 0 2.086.003c1.393 2.405 2.78 4.813 4.166 7.222l-4.167 7.2h-2.08c-.382-.562-1.038-1.808-1.038-1.808l3.123-5.405-3.124-5.413z"/></g>
+<text x="894.5" y="189.5" text-anchor="middle">Keycloak</text>
+<text x="894.5" y="206.5" text-anchor="middle" font-size="11.5" font-family="Consolas, Menlo, 'Liberation Mono', monospace">/certs/</text>
+<rect x="805" y="265" width="165" height="64" rx="0" fill="#bdeaf2" stroke="#1b2624"/>
+<g transform="translate(947 272)" fill="none" stroke="#1b2624" stroke-width="1.1"><path d="M4 1h12v14H4z"/><path d="M0.500 3.500h7v3h-7zM0.500 9h7v3h-7z" fill="#bdeaf2"/></g>
+<g transform="translate(815 286) scale(0.916667)"><path fill="#6DB33F" d="m23.693 10.7058-4.73-8.1844c-.4094-.7106-1.4166-1.2942-2.2402-1.2942H7.2725c-.819 0-1.8308.5836-2.2402 1.2942L.307 10.7058c-.4095.7106-.4095 1.873 0 2.5837l4.7252 8.189c.4094.7107 1.4166 1.2943 2.2402 1.2943h9.455c.819 0 1.826-.5836 2.2402-1.2942l4.7252-8.189c.4095-.7107.4095-1.8732 0-2.5838zM10.9763 5.7547c0-.5365.4377-.9742.9742-.9742s.9742.4377.9742.9742v5.8217c0 .5366-.4377.9742-.9742.9742s-.9742-.4376-.9742-.9742zm.9742 12.4294c-3.6427 0-6.6077-2.965-6.6077-6.6077.0047-2.0896.993-4.0521 2.6685-5.304a.8657.8657 0 0 1 1.2142.1788.8657.8657 0 0 1-.1788 1.2143c-2.1602 1.6048-2.612 4.6592-1.0072 6.8194 1.6049 2.1603 4.6593 2.612 6.8195 1.0072 1.2378-.9177 1.9673-2.372 1.9673-3.9157a4.8972 4.8972 0 0 0-1.9861-3.925c-.386-.2824-.466-.8284-.1836-1.2143.2824-.386.8283-.466 1.2143-.1835 1.6895 1.2471 2.6826 3.2238 2.6873 5.3228 0 3.6474-2.965 6.6077-6.6077 6.6077z"/></g>
+<text x="894.5" y="294.5" text-anchor="middle">API documents</text>
+<text x="894.5" y="311.5" text-anchor="middle" font-size="11.5" font-family="Consolas, Menlo, 'Liberation Mono', monospace">/certs/</text>
+<polyline points="175,162 305,162" fill="none" stroke="#1b2624" stroke-width="1.3" marker-end="url(#solid)" stroke-dasharray="7 4"/>
+<rect x="205.85" y="154" width="68.3" height="16" fill="#fff"/>
+<text x="240" y="166" text-anchor="middle" font-size="12.5">port 8443</text>
+<polyline points="175,297 305,297" fill="none" stroke="#1b2624" stroke-width="1.3" marker-end="url(#solid)" stroke-dasharray="7 4"/>
+<rect x="205.85" y="289" width="68.3" height="16" fill="#fff"/>
+<text x="240" y="301" text-anchor="middle" font-size="12.5">port 8443</text>
+<polyline points="175,417 305,417" fill="none" stroke="#1b2624" stroke-width="1.3" marker-end="url(#solid)" stroke-dasharray="7 4"/>
+<rect x="205.85" y="409" width="68.3" height="16" fill="#fff"/>
+<text x="240" y="421" text-anchor="middle" font-size="12.5">port 9443</text>
+<polyline points="465,137 525,137" fill="none" stroke="#1b2624" stroke-width="1.3" marker-end="url(#solid)"/>
+<rect x="477.6" y="121" width="34.8" height="32" fill="#fff"/>
+<text x="495" y="133" text-anchor="middle" font-size="12.5">app,</text>
+<text x="495" y="149" text-anchor="middle" font-size="12.5">auth</text>
+<polyline points="465,297 525,297" fill="none" stroke="#1b2624" stroke-width="1.3" marker-end="url(#solid)"/>
+<rect x="480.95" y="289" width="28.1" height="16" fill="#fff"/>
+<text x="495" y="301" text-anchor="middle" font-size="12.5">api</text>
+<polyline points="685,112 745,112 745,82 805,82" fill="none" stroke="#1b2624" stroke-width="1.3" marker-end="url(#solid)" stroke-dasharray="7 4"/>
+<polyline points="685,162 745,162 745,177 805,177" fill="none" stroke="#1b2624" stroke-width="1.3" marker-end="url(#solid)" stroke-dasharray="7 4"/>
+<polyline points="685,297 805,297" fill="none" stroke="#1b2624" stroke-width="1.3" marker-end="url(#solid)" stroke-dasharray="7 4"/>
+<rect x="747.6" y="289" width="34.8" height="16" fill="#fff"/>
+<text x="765" y="301" text-anchor="middle" font-size="12.5">mTLS</text>
+<polyline points="685,417 718,417 718,207 805,207" fill="none" stroke="#1b2624" stroke-width="1.3" marker-end="url(#solid)" stroke-dasharray="7 4"/>
+<line x1="0" x2="980" y1="474" y2="474" stroke="#d5dcd9"/>
+<line x1="12" y1="494" x2="56" y2="494" stroke="#1b2624" stroke-width="1.3" marker-end="url(#solid)" stroke-dasharray="7 4"/><text x="64" y="498" font-size="12.5">Flux</text>
+<line x1="112.0" y1="494" x2="156.0" y2="494" stroke="#1b2624" stroke-width="1.3" marker-end="url(#solid)"/><text x="164.0" y="498" font-size="12.5">Déclenchement</text>
+</svg>
