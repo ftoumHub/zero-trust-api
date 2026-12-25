@@ -77,7 +77,8 @@ def logo(slug, x, y, size=22):
 
 def wrap(text, width, size=14):
     lines, line = [], ""
-    for word in text.split():
+    text = re.sub(r" (?=[?!:;»])|(?<=«) |(?<=\d) (?=h\b)", "\u00a0", text)  # espaces insécables
+    for word in text.split(" "):
         candidate = f"{line} {word}".strip()
         if line and len(candidate) * size * 0.53 > width:
             lines.append(line)

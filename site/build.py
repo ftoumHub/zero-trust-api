@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""Assemble le tutoriel dans site/dist : diagrammes ArchiMate, extraits de code, captures du lab."""
+"""Assemble le tutoriel dans site/dist : diagrammes ArchiMate et d'activité, extraits de code, captures du lab."""
 import re
 import shutil
 from html import escape
 from pathlib import Path
 
+from activities import ACTIVITIES
 from views import VIEWS
 
+VIEWS = VIEWS | ACTIVITIES
 SITE = Path(__file__).parent
 ROOT = SITE.parent
 DIST = SITE / "dist"
