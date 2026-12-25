@@ -26,7 +26,7 @@
 <p>Le modèle classique protège le périmètre : une fois à l'intérieur, on est cru sur parole. Il suffit alors d'une machine compromise ou d'un jeton volé pour tout atteindre. Le zero-trust part de l'hypothèse inverse.</p>
 {{diagram motivation | Les deux menaces conduisent à un objectif, porté par trois principes. Chaque exigence du bas correspond à du code que vous verrez plus loin.}}
 <h3>Lire les diagrammes</h3>
-<p>Les schémas suivent la notation ArchiMate 3.2. La couleur indique la couche : violet pour la motivation, jaune pour le métier, bleu pour les applications, vert pour la technologie, rose pour la migration. L'icône en haut à droite précise le type d'élément. Le logo à gauche, un ajout à la notation, indique le produit utilisé. Enfin, chaque schéma porte la légende de ses relations. Cliquez dessus pour l'agrandir.</p>
+<p>Les schémas suivent la notation ArchiMate 3.2. La couleur indique la couche : violet pour la motivation, jaune pour le métier, bleu pour les applications, vert pour la technologie, rose pour la migration. L'icône en haut à droite précise le type d'élément. Le logo à gauche, un ajout à la notation, indique le produit utilisé, et les petites lignes sous le nom, l'emplacement ou le format des certificats. Enfin, chaque schéma porte la légende de ses relations. Cliquez dessus pour l'agrandir.</p>
 </section>
 
 <section id="ensemble">
@@ -167,6 +167,25 @@ docker run --rm --network zero-trust-api_app postgres:18-alpine getent hosts pos
 {{code scripts/vault.sh | # Un service ne peut demander | v policy write}}
 <p>L'agent demande le certificat, l'écrit en mémoire, puis le renouvelle à mi-vie. L'ancien reste valable douze heures, le temps que tout le monde passe au nouveau :</p>
 {{code infra/vault/agent.hcl | template_config { | lease_renewal_threshold}}
+<h3>Où sont les fichiers, et dans quel format</h3>
+{{diagram files | Les flèches vont de celui qui lit vers le fichier. Seule la partie publique de l'autorité racine entre dans les conteneurs.}}
+<div class="table"><table>
+<tr><th>Fichier</th><th>Emplacement</th><th>Contenu</th><th>Utilisé par</th></tr>
+<tr><td><code>ca.crt</code>, <code>ca.key</code></td><td><code>~/.zero-trust-api</code></td><td>Autorité racine, 365 jours</td><td>Signe l'intermédiaire de Vault, le certificat de Vault et ceux des clients de démonstration</td></tr>
+<tr><td><code>vault.crt</code>, <code>vault.key</code></td><td><code>~/.zero-trust-api</code>, copiés dans <code>/tls</code></td><td>Certificat de Vault, 30 jours</td><td>Vault</td></tr>
+<tr><td><code>documents-cli</code>, <code>reporting</code>, <code>unknown</code> <code>.crt</code> et <code>.key</code></td><td><code>~/.zero-trust-api</code></td><td>Clients de démonstration, 30 jours</td><td><code>demo.sh</code></td></tr>
+<tr><td><code>service.crt</code>, <code>service.key</code></td><td><code>/certs</code> de chaque service, volume <code>tls-*</code> en mémoire</td><td>Certificat du service, 24 heures</td><td>Le service ; PostgreSQL en fait une copie dans <code>/tls</code></td></tr>
+<tr><td><code>ca.crt</code></td><td><code>/infra</code> de chaque service</td><td>Copie de l'autorité racine, sans sa clé</td><td>Tous, pour vérifier les autres</td></tr>
+<tr><td>Clé intermédiaire</td><td>Volume <code>vault-data</code>, chiffrée</td><td>Autorité qui signe les services, 90 jours</td><td>Vault seul</td></tr>
+</table></div>
+<p>Tous ces fichiers suivent les mêmes règles :</p>
+<ul>
+<li><strong>Certificats</strong> (<code>.crt</code>) : X.509 au format PEM, un texte qui commence par <code>BEGIN CERTIFICATE</code>. <code>service.crt</code> en contient deux : celui du service, puis celui de l'autorité intermédiaire, pour que l'interlocuteur puisse remonter jusqu'à la racine.</li>
+<li><strong>Clés privées</strong> (<code>.key</code>) : PKCS#8 au format PEM, non chiffrées, sur la courbe elliptique P-256. Leur protection vient des droits du fichier, lisible par son seul propriétaire.</li>
+<li><strong>Pas de magasin Java</strong> (JKS ou PKCS#12) : Spring Boot lit directement le PEM, comme HAProxy, Keycloak et PostgreSQL.</li>
+</ul>
+<p>Lab démarré, affichez le certificat actuel de <code>web</code> :</p>
+<pre tabindex="0"><code>docker compose --env-file ~/.zero-trust-api/.env exec -T agent-web cat /certs/service.crt | openssl x509 -noout -text</code></pre>
 <h3>Renouveler sans déconnecter personne</h3>
 <p>Voici le piège de cette étape. Un jeton est lié au certificat de <code>web</code>. Si <code>web</code> change de certificat, tous les jetons en cours deviennent inutilisables, et tous les utilisateurs sont déconnectés deux fois par jour.</p>
 <p><code>web</code> garde donc ses certificats encore valables, et choisit pour chaque jeton celui auquel il est lié :</p>
@@ -216,6 +235,18 @@ ok    refusé  web demande le certificat de l'API</code></pre>
 <section id="frontend">
 <h2>Ajouter un frontend sans exposer de jeton</h2>
 <p>Un navigateur ne peut pas porter proprement un certificat client, et un jeton stocké dans la page est à la merci du premier script injecté. Un petit serveur Spring s'intercale donc entre Vue et l'API : c'est le modèle <em>backend for frontend</em>, ou BFF.</p>
+<aside id="navigateur">
+<h3>Pourquoi le navigateur ne présente pas de certificat</h3>
+<p>Il <strong>vérifie</strong> bien un certificat, celui de HAProxy, mais il n'en <strong>présente</strong> pas. Trois raisons :</p>
+<ul>
+<li><strong>La distribution</strong> : il faudrait installer une clé sur chaque appareil de chaque utilisateur, puis la renouveler.</li>
+<li><strong>L'usage</strong> : le navigateur affiche une fenêtre de sélection peu compréhensible, et la déconnexion fonctionne mal.</li>
+<li><strong>Le sens</strong> : un certificat identifie ici une application. Or l'utilisateur peut modifier le code d'une page web. Une personne se prouve mieux en se connectant.</li>
+</ul>
+<p>La chaîne de preuves reste complète : la personne se connecte chez Keycloak, le navigateur reçoit un cookie, et <code>web</code> présente son propre certificat à l'API.</p>
+<p><strong>La limite.</strong> Contrairement au jeton, ce cookie n'est lié à aucun certificat. Volé sur le poste de l'utilisateur, il fonctionnerait ailleurs jusqu'à la fin de la session. Des sessions courtes et des postes bien gérés réduisent ce risque. Une entreprise peut aussi installer des certificats sur ses postes et les faire vérifier par HAProxy.</p>
+<p><strong>L'avertissement affiché dans le lab.</strong> Le navigateur ne connaît pas notre autorité locale. En passant outre, vous renoncez à sa vérification : rien ne distingue plus HAProxy d'un imposteur. Pour la rétablir, importez <code>~/.zero-trust-api/ca.crt</code> dans les autorités de confiance du navigateur. Protégez alors <code>ca.key</code> : celui qui la détient pourrait imiter n'importe quel site auprès de ce navigateur.</p>
+</aside>
 <p>Il se connecte à Keycloak avec son certificat, garde les jetons en session et relaie les appels. Le navigateur ne reçoit que ce cookie :</p>
 {{code web/src/main/resources/application.yml | cookie: | same-site}}
 <p>Un cookie étant envoyé automatiquement, il faut aussi se protéger des requêtes forgées depuis un autre site. Côté Vue, chaque écriture recopie un jeton anti-CSRF dans un en-tête :</p>

@@ -92,8 +92,8 @@ class View:
         self.w, self.h, self.title = width, height, title
         self.boxes, self.under, self.over, self.used = {}, [], [], []
 
-    def add(self, key, kind, name, x, y, w=170, h=64, group=False, logos=()):
-        """Élément ; logos : produits qui le réalisent ; group=True place le nom en haut pour qu'il puisse en contenir d'autres."""
+    def add(self, key, kind, name, x, y, w=170, h=64, group=False, logos=(), note=()):
+        """Élément ; logos : produits qui le réalisent ; note : lignes d'emplacement ou de format ; group=True place le nom en haut pour qu'il puisse en contenir d'autres."""
         self.boxes[key] = (x, y, w, h)
         layer = LAYER[kind]
         rounded = kind in ("business-process", "application-service", "application-function", "technology-service", "work-package")
@@ -107,11 +107,13 @@ class View:
         shift = 28 * len(logos)
         lines = wrap(name, w - shift - (60 if group else 34))
         out += [logo(slug, x + 10 + 28 * i, y + 5 if group else y + h / 2 - 11) for i, slug in enumerate(logos)]
-        top = y + 20 if group else y + h / 2 - (len(lines) - 1) * 9 + 5
+        top = y + 20 if group else y + h / 2 - (len(lines) - 1) * 9 + 5 - len(note) * 7.5
         for i, line in enumerate(lines):
             cx = x + 12 + shift if group else x + (w - 14 + shift) / 2
             anchor = "start" if group else "middle"
             out.append(f'<text x="{cx}" y="{top + i * 18}" text-anchor="{anchor}"{" font-weight=\"600\"" if group else ""}>{escape(line)}</text>')
+        for i, line in enumerate(note):
+            out.append(f'<text x="{x + (w - 14 + shift) / 2:g}" y="{top + len(lines) * 18 + i * 15 - 1:g}" text-anchor="middle" font-size="11.5" font-family="Consolas, Menlo, \'Liberation Mono\', monospace">{escape(line)}</text>')
         self.under.append("\n".join(out))
 
     def port(self, key, side, shift=0):

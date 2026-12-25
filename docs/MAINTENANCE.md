@@ -112,6 +112,8 @@ pour le refuser tout de suite, [changer la CA](#renouveler-lautorité-de-certifi
 
 ## Vault
 
+Emplacement et format de chaque certificat : voir le [tutoriel](https://ftoumhub.github.io/zero-trust-api/#certificats).
+
 La clé d'ouverture et le jeton root sont dans `~/.zero-trust-api/vault-init`. Ce fichier permet d'émettre n'importe quelle
 identité : le protéger comme la CA. S'il est perdu, `./scripts/lab.sh down` puis `up` recrée tout, mais **efface les données** :
 sauvegarder avant. Vault ne contient aucune donnée métier, il n'est donc pas dans la sauvegarde.
