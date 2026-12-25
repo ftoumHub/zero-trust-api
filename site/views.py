@@ -27,7 +27,7 @@ def motivation():
 
 
 def layers():
-    v = View(940, 610, "Vue en couches : du métier à l'infrastructure")
+    v = View(1130, 640, "Vue en couches : du métier à l'infrastructure")
     v.add("u", "actor", "Alice, Bob, Carol", 30, 10)
     v.add("r", "role", "Propriétaire ou lecteur", 270, 10)
     v.add("p", "business-process", "Gérer des documents classifiés", 520, 10, 190)
@@ -54,6 +54,10 @@ def layers():
     v.rel("serving", "t2:t", "web:b")
     v.rel("serving", "t2:r", "api:b:-60", via=[(615, 442), (615, 377), (705, 377)])
     v.rel("serving", "t3:t", "api:b")
+    v.add("t4", "technology-service", "Certificats de 24 heures", 925, 410, 190)
+    v.rel("serving", "t4:t", "api:b:60", via=[(1020, 377), (825, 377)])
+    v.add("va", "system-software", "Vault 2.2", 925, 530, 190)
+    v.rel("realization", "va:t", "t4:b")
     v.add("ha", "system-software", "HAProxy 3.4", 80, 530, 190)
     v.add("n", "node", "Docker et Docker Compose", 375, 530, 190)
     v.add("pg", "system-software", "PostgreSQL 18", 670, 530, 190)
@@ -62,6 +66,7 @@ def layers():
     v.rel("realization", "pg:t", "t3:b")
     v.rel("serving", "n:l", "ha:r")
     v.rel("serving", "n:r", "pg:l")
+    v.rel("serving", "n:b", "va:b", via=[(470, 624), (1020, 624)])
     return v
 
 
@@ -131,8 +136,8 @@ def decision():
 
 
 def deployment():
-    v = View(940, 680, "Vue technologique : conteneurs, réseaux et ports")
-    v.add("host", "node", "Machine hôte : Docker", 10, 10, 920, 660, group=True)
+    v = View(940, 880, "Vue technologique : conteneurs, réseaux et ports")
+    v.add("host", "node", "Machine hôte : Docker", 10, 10, 920, 860, group=True)
     v.add("edge", "network", "Réseau edge, relié à l'extérieur", 40, 60, 860, 44)
     v.add("ha", "node", "Conteneur proxy, ports 8443 et 9443", 345, 144, 250, 74)
     v.add("app", "network", "Réseau app, interne", 40, 258, 860, 44)
@@ -151,6 +156,64 @@ def deployment():
     v.rel("association", "data:b:130", "pg:t")
     v.rel("access", "pg:r", "vol:l")
     v.rel("access", "kc:b", "vol:t")
+    v.add("vn", "network", "Réseau vault, interne et isolé des autres", 40, 664, 860, 44)
+    v.add("va", "node", "Conteneur vault", 60, 760, 190, 74)
+    v.add("ag", "node", "Cinq agents, un par service", 375, 760, 190, 74)
+    v.add("tls", "artifact", "Certificats, en mémoire, un volume par service", 690, 760, 190, 74)
+    v.rel("association", "vn:b:-315", "va:t")
+    v.rel("association", "vn:b", "ag:t")
+    v.rel("access", "ag:r", "tls:l")
+    return v
+
+
+def certificates():
+    v = View(980, 450, "Vue des certificats : comment web obtient et renouvelle son identité")
+    v.add("root", "artifact", "Autorité racine, gardée hors de Vault", 10, 70, 180, 74)
+    v.add("va", "system-software", "Vault", 300, 10, 460, 160, group=True)
+    v.add("inter", "artifact", "Clé intermédiaire, ne sort jamais", 320, 70, 180, 74)
+    v.add("role", "technology-service", "Émettre selon le rôle", 560, 70, 180, 74)
+    v.add("log", "artifact", "Journal des émissions", 820, 70, 150, 74)
+    v.add("id", "artifact", "Identifiant de départ, à usage unique", 10, 320, 180, 74)
+    v.add("ag", "system-software", "Agent Vault de web", 320, 320, 180, 74)
+    v.add("vol", "artifact", "Certificat et clé, en mémoire", 560, 320, 180, 74)
+    v.add("web", "node", "Conteneur web", 820, 320, 150, 74)
+    v.rel("flow", "root:r", "inter:l", "signe", at=(243, 107))
+    v.rel("serving", "inter:r", "role:l")
+    v.rel("access", "role:r", "log:l", "écrit", at=(786, 107))
+    v.rel("access", "ag:l", "id:r", "lit, puis\nefface", at=(255, 357))
+    v.rel("flow", "ag:t:-40", "role:b:-50", "demande un certificat", via=[(370, 225), (600, 225)], at=(480, 225))
+    v.rel("flow", "role:b:20", "ag:t:40", "certificat de 24 h", via=[(670, 270), (450, 270)], at=(565, 270))
+    v.rel("access", "ag:r", "vol:l")
+    v.rel("access", "web:l", "vol:r", "relit", at=(782, 357))
+    return v
+
+
+def flows():
+    v = View(1000, 640, "Vue des flux réseau : qui ouvre une connexion vers qui, et sur quel port")
+    v.add("napp", "network", "Réseau app, interne", 355, 10, 420, 455, group=True)
+    v.add("ndata", "network", "Réseau data, interne", 790, 300, 200, 165, group=True)
+    v.add("nv", "network", "Réseau vault, interne et isolé", 355, 490, 635, 140, group=True)
+    v.add("nav", "component", "Navigateur", 10, 70, 165, 70)
+    v.add("cli", "component", "Client à certificat", 10, 210, 165, 70)
+    v.add("adm", "component", "Poste d'administration", 10, 350, 165, 70)
+    v.add("ha", "node", "proxy", 290, 60, 130, 370)
+    v.add("web", "node", "web", 560, 70, 150, 70)
+    v.add("kc", "node", "keycloak", 560, 210, 150, 70)
+    v.add("api", "node", "api", 560, 350, 150, 70)
+    v.add("pg", "node", "postgres", 820, 350, 150, 70)
+    v.add("ag", "node", "Cinq agents", 420, 540, 150, 70)
+    v.add("va", "node", "vault", 820, 540, 150, 70)
+    v.rel("flow", "nav:r", "ha:l:-140", "1 : 8443")
+    v.rel("flow", "cli:r", "ha:l", "2 : 8443")
+    v.rel("flow", "adm:r", "ha:l:140", "3 : 9443")
+    v.rel("flow", "ha:r:-140", "web:l", "4 : 8444")
+    v.rel("flow", "ha:r", "kc:l", "5 : 8543")
+    v.rel("flow", "ha:r:140", "api:l", "6 : 8443")
+    v.rel("flow", "web:b", "kc:t", "7 : 8543")
+    v.rel("flow", "api:t", "kc:b", "8 : 8543")
+    v.rel("flow", "web:r", "api:r:-20", "9 : 8443", via=[(742, 105), (742, 365)], at=(742, 172))
+    v.rel("flow", "api:r:10", "pg:l:10", "10 : 5432", at=(765, 395))
+    v.rel("flow", "ag:r", "va:l", "11 : 8200")
     return v
 
 
@@ -161,7 +224,7 @@ def roadmap():
     v.add("b", "plateau", "Production", 750, 20, 170, 70)
     v.rel("association", "a:r", "g:l")
     v.rel("association", "g:r", "b:l")
-    names = ["Activer la MFA, retirer documents-cli", "Déléguer les certificats (SPIRE, Vault)", "Base de production pour Keycloak",
+    names = ["Activer la MFA, retirer documents-cli", "Protéger la clé de Vault et la CA racine", "Base de production pour Keycloak",
              "Sessions web partagées", "Audit centralisé dans un SIEM"]
     for i, n in enumerate(names):
         v.add(f"w{i}", "work-package", n, 20 + i * 184, 220, 164, 90)
@@ -169,4 +232,4 @@ def roadmap():
     return v
 
 
-VIEWS = {f.__name__: f for f in (motivation, layers, cooperation, decision, deployment, entry, roadmap)}
+VIEWS = {f.__name__: f for f in (motivation, layers, cooperation, decision, deployment, entry, certificates, flows, roadmap)}

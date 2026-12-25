@@ -1,14 +1,10 @@
 package com.example.web;
 
 import com.example.web.WebApplication.WebProperties;
-import java.net.http.HttpClient;
-import java.time.Duration;
 import java.util.List;
-import org.springframework.boot.ssl.SslBundles;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.client.ClientHttpRequestFactory;
-import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.http.converter.FormHttpMessageConverter;
 import org.springframework.security.oauth2.client.endpoint.DefaultOAuth2TokenRequestHeadersConverter;
 import org.springframework.security.oauth2.client.endpoint.OAuth2AccessTokenResponseClient;
@@ -32,44 +28,34 @@ import org.springframework.web.client.RestTemplate;
 @Configuration
 class MtlsConfig {
 
+    /** Connexion : le jeton obtenu sera lié au certificat le plus récent. */
     @Bean
-    ClientHttpRequestFactory mtlsRequestFactory(SslBundles bundles) {
-        var client = HttpClient.newBuilder()
-                .sslContext(bundles.getBundle("web").createSslContext())
-                .connectTimeout(Duration.ofSeconds(3))
-                .build();
-        var factory = new JdkClientHttpRequestFactory(client);
-        factory.setReadTimeout(Duration.ofSeconds(30)); // Keycloak est lent au premier appel
-        return factory;
+    OAuth2AccessTokenResponseClient<OAuth2AuthorizationCodeGrantRequest> codeTokenClient(MtlsClients mtls) {
+        return request -> {
+            var client = new RestClientAuthorizationCodeTokenResponseClient();
+            client.setRestClient(tokenRestClient(mtls.current()));
+            client.setHeadersConverter(new DefaultOAuth2TokenRequestHeadersConverter<>()); // voir plus bas
+            return client.getTokenResponse(request);
+        };
+    }
+
+    /** Renouvellement du jeton : avec le certificat auquel le précédent est lié. */
+    @Bean
+    OAuth2AccessTokenResponseClient<OAuth2RefreshTokenGrantRequest> refreshTokenClient(MtlsClients mtls) {
+        return request -> {
+            var client = new RestClientRefreshTokenTokenResponseClient();
+            client.setRestClient(tokenRestClient(mtls.boundTo(request.getAccessToken().getTokenValue())));
+            client.setHeadersConverter(new DefaultOAuth2TokenRequestHeadersConverter<>()); // voir plus bas
+            return client.getTokenResponse(request);
+        };
     }
 
     @Bean
-    RestClient apiClient(ClientHttpRequestFactory mtls, WebProperties properties) {
-        return RestClient.builder().requestFactory(mtls).baseUrl(properties.apiUrl()).build();
-    }
-
-    @Bean
-    OAuth2AccessTokenResponseClient<OAuth2AuthorizationCodeGrantRequest> codeTokenClient(ClientHttpRequestFactory mtls) {
-        var client = new RestClientAuthorizationCodeTokenResponseClient();
-        client.setRestClient(tokenRestClient(mtls));
-        client.setHeadersConverter(new DefaultOAuth2TokenRequestHeadersConverter<>()); // voir plus bas
-        return client;
-    }
-
-    @Bean
-    OAuth2AccessTokenResponseClient<OAuth2RefreshTokenGrantRequest> refreshTokenClient(ClientHttpRequestFactory mtls) {
-        var client = new RestClientRefreshTokenTokenResponseClient();
-        client.setRestClient(tokenRestClient(mtls));
-        client.setHeadersConverter(new DefaultOAuth2TokenRequestHeadersConverter<>()); // voir plus bas
-        return client;
-    }
-
-    @Bean
-    JwtDecoderFactory<ClientRegistration> idTokenDecoderFactory(ClientHttpRequestFactory mtls, WebProperties properties) {
+    JwtDecoderFactory<ClientRegistration> idTokenDecoderFactory(MtlsClients mtls, WebProperties properties) {
         return registration -> {
             var decoder = NimbusJwtDecoder.withJwkSetUri(registration.getProviderDetails().getJwkSetUri())
                     .jwsAlgorithm(SignatureAlgorithm.ES256)
-                    .restOperations(new RestTemplate(mtls))
+                    .restOperations(new RestTemplate((uri, method) -> mtls.current().createRequest(uri, method)))
                     .build();
             decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(
                     JwtValidators.createDefaultWithIssuer(properties.issuer()),

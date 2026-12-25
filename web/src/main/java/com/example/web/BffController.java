@@ -1,5 +1,6 @@
 package com.example.web;
 
+import com.example.web.WebApplication.WebProperties;
 import java.util.UUID;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
@@ -31,10 +32,12 @@ class BffController {
 
     record Me(String id, String name, String department, String clearance) {}
 
-    private final RestClient api;
+    private final MtlsClients mtls;
+    private final String apiUrl;
 
-    BffController(RestClient apiClient) {
-        this.api = apiClient;
+    BffController(MtlsClients mtls, WebProperties properties) {
+        this.mtls = mtls;
+        this.apiUrl = properties.apiUrl();
     }
 
     @GetMapping("/bff/me")
@@ -79,8 +82,10 @@ class BffController {
     void reauthenticate() {}
 
     private ResponseEntity<byte[]> forward(OAuth2AuthorizedClient client, HttpMethod method, String path, byte[] body) {
+        var token = client.getAccessToken().getTokenValue();
+        var api = RestClient.builder().requestFactory(mtls.boundTo(token)).baseUrl(apiUrl).build();
         var request = api.method(method).uri(path)
-                .headers(h -> h.setBearerAuth(client.getAccessToken().getTokenValue()));
+                .headers(h -> h.setBearerAuth(token));
         if (body != null) {
             request.contentType(MediaType.APPLICATION_JSON).body(body);
         }

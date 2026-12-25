@@ -366,8 +366,8 @@ Prérequis : Docker avec Compose, OpenSSL et environ 4 Go de mémoire libre.
 ./scripts/lab.sh up
 \`\`\`
 
-Le script génère les certificats et les mots de passe dans \`~/.zero-trust-api\`, puis construit et démarre les cinq
-services avec Docker Compose. Keycloak met une à deux minutes à être prêt. Pour afficher les mots de passe :
+Le script génère les certificats et les mots de passe dans \`~/.zero-trust-api\`, puis construit et démarre les services
+avec Docker Compose. Vault délivre à chacun son certificat. Keycloak met une à deux minutes à être prêt. Pour afficher les mots de passe :
 
 \`\`\`bash
 cat ~/.zero-trust-api/.env

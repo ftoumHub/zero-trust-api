@@ -15,7 +15,7 @@ dc() { docker-compose --env-file ~/.zero-trust-api/.env "$@"; }
 |---|---|
 | Chaque jour d'utilisation | [Vérifier l'état](#vérifier-létat), [sauvegarder](#sauvegarder) |
 | Chaque semaine | [Lire l'audit](#lire-les-journaux), [chercher les failles connues](#chercher-les-failles-connues) |
-| Tous les 30 jours au plus | [Renouveler les certificats](#renouveler-les-certificats) |
+| Toutes les 3 semaines | [Relancer `lab.sh up`](#renouveler-les-certificats), qui renouvelle le certificat de Vault |
 | Chaque mois | [Mettre à jour les versions](#mettre-à-jour-les-versions), [essayer une restauration](#restaurer) |
 | Une fois par an | [Renouveler l'autorité de certification](#renouveler-lautorité-de-certification) |
 | À chaque départ ou incident | [Retirer un accès](#retirer-un-accès), [changer les mots de passe](#changer-les-mots-de-passe) |
@@ -25,6 +25,7 @@ dc() { docker-compose --env-file ~/.zero-trust-api/.env "$@"; }
 | Commande | Effet | Données |
 |---|---|---|
 | `./scripts/lab.sh up` | Reconstruit et recrée les conteneurs | conservées |
+| `./scripts/lab.sh dev` | PostgreSQL et Keycloak seuls, pour développer l'API | conservées |
 | `./scripts/lab.sh stop` | Arrête | conservées |
 | `./scripts/lab.sh down` | Supprime conteneurs et volumes | **effacées** |
 
@@ -36,11 +37,12 @@ dc() { docker-compose --env-file ~/.zero-trust-api/.env "$@"; }
 dc ps
 cd ~/.zero-trust-api
 curl --cacert ca.crt --cert documents-cli.crt --key documents-cli.key https://api.localhost:8443/actuator/health
-for c in ca documents-web; do echo "$c $(openssl x509 -in $c.crt -noout -enddate)"; done
+for c in ca vault; do echo "$c $(openssl x509 -in $c.crt -noout -enddate)"; done
+dc exec agent-web cat /certs/service.crt | openssl x509 -noout -enddate      # ou agent-api, agent-proxy...
 ```
 
 L'état de santé doit être `UP` ; il passe à `DOWN` si la base ne répond plus. Pour un contrôle complet,
-`./scripts/demo.sh` doit afficher neuf lignes `ok`.
+`./scripts/demo.sh` doit afficher neuf lignes `ok` et `./scripts/test-rotation.sh` six.
 
 ## Lire les journaux
 
@@ -50,6 +52,8 @@ dc logs api | grep '"decision":"DENY"'             # accès refusés à un docum
 dc logs api | grep -E '"status":(401|403)'         # requêtes refusées
 dc logs web | grep 'Connexion refusée'             # connexions échouées
 dc logs proxy | grep ' 429 '                       # appelants freinés
+dc logs vault | grep '"path":"pki/issue/'          # certificats demandés
+dc logs agent-web | grep ERROR                     # renouvellements en échec
 ```
 
 À surveiller : une série de refus pour un même `subject`, ou un `workload` inconnu. Le champ `requestId` relie une
@@ -90,15 +94,29 @@ Sur une nouvelle machine, avant `lab.sh up` : lancer `./scripts/dev-setup.sh`, q
 
 ## Renouveler les certificats
 
-`lab.sh up` les renouvelle s'il reste moins d'un jour. Pour le faire à l'avance :
+Il n'y a rien à faire pour les services : leurs certificats durent 24 heures et les agents les renouvellent à mi-vie. Pour
+en renouveler un tout de suite, sans interruption :
 
 ```bash
-./scripts/dev-setup.sh      # nouveaux certificats, même CA, mêmes mots de passe
-./scripts/lab.sh up         # les prend en compte
+./scripts/rotate.sh web        # ou proxy, api, keycloak, postgres
 ```
 
-Il n'y a pas de liste de révocation : si une clé a fuité, renouveler son certificat ne neutralise pas l'ancien.
-Il faut [changer la CA](#renouveler-lautorité-de-certification).
+Le certificat de Vault et ceux des clients de démonstration durent 30 jours. `./scripts/lab.sh up` les renouvelle quand il
+en reste moins de 10.
+
+**Les agents n'arrivent plus à renouveler** (machine restée en veille, Vault redémarré) : leur identifiant de départ ne
+sert qu'une fois. `./scripts/lab.sh up` en distribue de nouveaux et rouvre Vault.
+
+Il n'y a pas de liste de révocation. Si la clé d'un service a fuité, l'ancien certificat reste valable jusqu'à 24 heures ;
+pour le refuser tout de suite, [changer la CA](#renouveler-lautorité-de-certification).
+
+## Vault
+
+La clé d'ouverture et le jeton root sont dans `~/.zero-trust-api/vault-init`. Ce fichier permet d'émettre n'importe quelle
+identité : le protéger comme la CA. S'il est perdu, `./scripts/lab.sh down` puis `up` recrée tout, mais **efface les données** :
+sauvegarder avant. Vault ne contient aucune donnée métier, il n'est donc pas dans la sauvegarde.
+
+La CA intermédiaire dure 90 jours ; `lab.sh up` la remplace quand il en reste moins de 30.
 
 ## Renouveler l'autorité de certification
 
@@ -159,12 +177,12 @@ socket Docker, donc à toute la machine : n'utiliser que l'image officielle.
 | Spring Boot | `pom.xml` **et** `web/pom.xml`, même version |
 | Vue, Vite, TypeScript | `web/frontend/package.json`, puis `npm install --package-lock-only` |
 | Playwright | `lab/package.json` **et** `lab/Dockerfile`, même version, puis `npm install --package-lock-only` |
-| HAProxy, Keycloak, PostgreSQL | `compose.yml` |
+| HAProxy, Keycloak, PostgreSQL, Vault (deux fois) | `compose.yml` |
 | Java, Node | `Dockerfile` et `web/Dockerfile` |
 
 1. `./scripts/backup.sh`
 2. Changer **un** composant.
-3. `mvn test`, puis `./scripts/lab.sh`, qui vérifie tout et refait les captures.
+3. `mvn test`, puis `./scripts/lab.sh`, qui vérifie tout et refait les captures, puis `./scripts/test-rotation.sh`.
 4. En cas d'échec, remettre l'ancienne version, relancer `up` et restaurer la sauvegarde.
 
 Récupérer les correctifs des images à version identique :
@@ -211,7 +229,9 @@ déconnexion par `https://app.localhost:8443/`, ou repartir de zéro avec `./scr
 
 ## Ajouter une application cliente
 
-1. `scripts/dev-setup.sh` : ajouter une ligne `issue <nom> clientAuth "URI:$T/<nom>"`, puis lancer le script.
+1. Certificat : si l'application tourne hors du lab, ajouter une ligne `issue <nom> clientAuth "URI:$T/<nom>"` dans
+   `scripts/dev-setup.sh` et le lancer. Si c'est un conteneur, ajouter une ligne à la fin de `scripts/vault.sh`, et un
+   agent et un volume dans `compose.yml` sur le modèle des autres.
 2. `application.yml` : ajouter `spiffe://sandbox.local/<nom>` à `zero-trust.workloads`, avec les scopes strictement utiles.
 3. Keycloak : créer un client sur le modèle de `documents-web` (certificat X.509, jetons liés, audience `documents-api`),
    et le reporter dans `infra/realm.json`.
@@ -219,9 +239,9 @@ déconnexion par `https://app.localhost:8443/`, ou repartir de zéro avec `./scr
 
 ## Ce qui a été testé
 
-Exécuté sur ce lab le 25 décembre 2026 : sauvegarde, restauration après effacement complet, renouvellement des
-certificats puis de la CA sans perte de données, analyse de failles, changement d'un mot de passe utilisateur (par l'API d'administration de
+Exécuté sur ce lab le 25 décembre 2026 : sauvegarde, restauration, renouvellement automatique et forcé des certificats,
+session maintenue après expiration du jeton, changement de CA, mode `dev`, cloisonnement des réseaux, analyse de failles, changement d'un mot de passe utilisateur (par l'API d'administration de
 Keycloak), commandes d'état et de journaux.
 
 Non exécuté : montée de version de Keycloak ou de PostgreSQL, restauration sur une autre machine, changement du mot de
-passe `admin`, ajout d'une application cliente.
+passe `admin`, ajout d'une application cliente, remplacement de la CA intermédiaire à l'approche de son échéance, OpenBao.

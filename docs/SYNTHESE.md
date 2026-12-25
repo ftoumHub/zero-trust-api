@@ -30,6 +30,7 @@ car l'autorité de certification est locale.
 | `api` | Vérifie chaque requête et décide de l'accès à chaque document |
 | `keycloak` | Connexion des utilisateurs et émission des jetons |
 | `postgres` | Stockage, joignable par l'API seulement |
+| `vault` | Autorité de certification des services, avec un agent par service qui renouvelle son certificat |
 
 Vue ne parle pas directement à l'API : un navigateur ne peut pas porter proprement un certificat client, et y stocker
 des jetons les exposerait. Il ne reçoit donc qu'un cookie de session illisible en JavaScript. La connexion passe par
@@ -37,6 +38,11 @@ Keycloak (authorization code + PKCE).
 
 HAProxy déchiffre le trafic des navigateurs pour le filtrer, puis le rechiffre. Celui de l'API est relayé tel quel :
 le certificat du client doit lui parvenir intact. Les réseaux internes n'ont aucun accès à Internet.
+
+Les certificats des services durent 24 heures et sont renouvelés à mi-vie, sans interruption ni déconnexion. Leurs clés
+restent en mémoire. Chaque service ne peut demander que sa propre identité.
+
+Le [tutoriel](https://ftoumhub.github.io/zero-trust-api/#flux) contient la carte des onze flux réseau.
 
 ## Ce qui est contrôlé à chaque requête
 
@@ -65,6 +71,7 @@ Elle se connecte à la base par certificat, avec un rôle qui ne peut ni vider l
 | `mvn test` | 20 tests de l'API : mTLS, jetons falsifiés ou volés, droits, validation. Sans Docker |
 | `./scripts/lab.sh` | Parcours complet dans le navigateur, dont 10 tentatives de contournement |
 | `./scripts/demo.sh` | API appelée directement avec curl, lab démarré |
+| `./scripts/test-rotation.sh` | Renouvellement des cinq certificats sans déconnexion, usurpation d'identité refusée |
 
 Le serveur `web` n'a pas de tests unitaires : seul le parcours Playwright le couvre.
 
@@ -77,7 +84,8 @@ Le serveur `web` n'a pas de tests unitaires : seul le parcours Playwright le cou
   contourne le problème, mais la version 2 est préférable. Avec la 1.29, écrire `docker-compose` là où les autres
   documents indiquent `docker compose`.
 - **Secrets hors du projet** : sous WSL, `/mnt/c` ignore les permissions et rendrait les clés privées lisibles par tous.
-- **Certificats** : ils durent 30 jours. `lab.sh up` les renouvelle à l'approche de l'échéance, sans perte de données.
+- **Après une mise en veille prolongée** : les agents perdent leur accès à Vault au bout d'une heure sans contact.
+  Relancer `./scripts/lab.sh up`, sans perte de données.
 - **Entretien** : sauvegardes, mises à jour et calendrier sont dans [MAINTENANCE.md](MAINTENANCE.md).
 - **Retrait d'un droit** : effectif sans déconnexion, au renouvellement du jeton, soit 5 minutes au plus.
 - **Blocage d'une application** : la retirer de la liste blanche dans `application.yml`, puis redémarrer l'API.
@@ -85,7 +93,7 @@ Le serveur `web` n'a pas de tests unitaires : seul le parcours Playwright le cou
 ## Avant la production
 
 - Activer la MFA dans Keycloak et supprimer le client de démonstration `documents-cli`.
-- Remplacer l'autorité de certification locale (SPIRE, Vault ou cert-manager).
+- Ne plus garder la clé d'ouverture de Vault, son jeton root et la CA racine sur la même machine.
 - Donner à Keycloak une vraie base de données à la place de `dev-file`.
 - Partager les sessions web (Spring Session) s'il y a plusieurs instances de `web`.
 - Donner à HAProxy un certificat reconnu, et ne pas publier l'entrée d'administration (port 9443).

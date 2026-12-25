@@ -1,4 +1,5 @@
-certs-dir: ${CERTS_DIR:${user.home}/.zero-trust-api}
+certs-dir: ${CERTS_DIR:${user.home}/.zero-trust-api/dev/documents-web}  # hors du dépôt, voir README
+ca-file: ${CA_FILE:${user.home}/.zero-trust-api/ca.crt}
 public-url: https://app.localhost:8443
 realm-public-url: https://auth.localhost:8443/realms/zero-trust                 # vue par le navigateur
 realm-internal-url: ${IDP_INTERNAL_URL:https://localhost:9443}/realms/zero-trust # vue par ce serveur
@@ -22,11 +23,12 @@ server:
 spring:
   application.name: documents-web
   ssl.bundle.pem.web:          # identité mTLS présentée à l'API et à Keycloak
+    reload-on-update: true
     keystore:
-      certificate: file:${certs-dir}/documents-web.crt
-      private-key: file:${certs-dir}/documents-web.key
+      certificate: file:${certs-dir}/service.crt
+      private-key: file:${certs-dir}/service.key
     truststore:
-      certificate: file:${certs-dir}/ca.crt
+      certificate: file:${ca-file}
   security.oauth2.client:
     registration.keycloak:
       client-id: documents-web

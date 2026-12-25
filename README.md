@@ -21,7 +21,7 @@ Vue d'ensemble en une page : [docs/SYNTHESE.md](docs/SYNTHESE.md). Entretien et 
 | `web/frontend` | Application Vue 3 et TypeScript |
 | `lab` | Parcours Playwright, source du guide |
 | `site` | Tutoriel et vues ArchiMate, publiés par `scripts/publish-site.sh` |
-| `infra` | HAProxy, royaume Keycloak, schéma et droits PostgreSQL |
+| `infra` | HAProxy, Vault, royaume Keycloak, schéma et droits PostgreSQL |
 
 ## Principe
 
@@ -33,6 +33,7 @@ Vue d'ensemble en une page : [docs/SYNTHESE.md](docs/SYNTHESE.md). Entretien et 
 |---|---|---|
 | Une seule entrée | HAProxy : débit limité, administration à part, mTLS de l'API relayé sans être déchiffré | `infra/haproxy.cfg` |
 | Pas de sortie vers Internet | Réseaux internes pour tous les services sauf HAProxy | `compose.yml` |
+| Des identités de courte durée | Certificats de 24 h délivrés par Vault, renouvelés sans interruption, un rôle par service | `infra/vault`, `scripts/vault.sh`, `MtlsClients` |
 | Aucune confiance dans le réseau | TLS 1.3 et certificat client obligatoires (mTLS) | `application.yml` |
 | Identifier l'application | URI SPIFFE du certificat, comparée à une liste blanche | `WorkloadFilter` |
 | Identifier l'utilisateur | JWT ES256 : émetteur, audience, dates, durée de vie de 5 min au plus | `SecurityConfig` |
@@ -51,8 +52,7 @@ Un document que l'on n'a pas le droit de lire répond 404, comme s'il n'existait
 Prérequis : Java 21 (`sdk env` avec SDKMAN), Maven, Docker avec Compose (`docker compose` ou `docker-compose`), OpenSSL.
 
 ```bash
-./scripts/dev-setup.sh                                         # CA, certificats, mots de passe
-docker compose --env-file ~/.zero-trust-api/.env -f compose.yml -f compose.dev.yml up -d postgres keycloak
+./scripts/lab.sh dev                                           # PostgreSQL et Keycloak seuls, certificats locaux
 mvn spring-boot:run                                            # API sur https://api.localhost:8443
 ./scripts/demo.sh                                              # parcours alice / bob
 ```
@@ -61,8 +61,8 @@ Keycloak met une à deux minutes à démarrer la première fois. `mvn test` ne d
 
 Les secrets sont dans `~/.zero-trust-api` et non dans le projet : sous WSL, `/mnt/c` ignore les permissions
 et le pilote PostgreSQL refuse une clé privée lisible par tous. `CERTS_DIR` permet de changer d'emplacement.
-Les certificats durent 30 jours ; relancer `dev-setup.sh` les renouvelle (l'API les recharge à chaud ;
-pour les autres services, relancer `./scripts/lab.sh up`).
+Ce mode se passe de Vault : `dev` génère des certificats de 30 jours pour l'API, PostgreSQL et Keycloak. Dans le lab,
+Vault les délivre pour 24 h. Revenir au lab avec `./scripts/lab.sh up`.
 
 ## API
 
@@ -79,7 +79,8 @@ Corps : `{"title": "...", "content": "...", "classification": "PUBLIC|INTERNAL|C
 - **Connexion des utilisateurs** : activer la MFA dans Keycloak. Supprimer le client `documents-cli`, qui échange un mot
   de passe contre un jeton et ne sert qu'à `scripts/demo.sh`.
 - **Sessions web** : elles sont en mémoire. Avec plusieurs instances de `web`, utiliser Spring Session.
-- **Certificats** : remplacer la CA locale par SPIRE, cert-manager ou Vault, avec des certificats de quelques heures.
+- **Vault** : répartir la clé d'ouverture ou la confier à un KMS, révoquer le jeton root, garder la CA racine hors ligne et
+  authentifier les agents par la plateforme (Kubernetes, cloud) plutôt que par un identifiant déposé.
   L'API ne consulte ni CRL ni OCSP : pour bloquer une application, la retirer de la liste blanche et redémarrer.
 - **Révocation** : un jeton déjà émis reste valable jusqu'à 5 minutes.
 - **HAProxy** : lui donner un certificat reconnu par les navigateurs, ajuster les limites au trafic réel et ne pas publier

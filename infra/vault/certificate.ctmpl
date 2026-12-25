@@ -1,0 +1,5 @@
+{{- $service := env "SERVICE" -}}
+{{- with pkiCert (printf "pki/issue/%s" $service) (printf "common_name=%s" $service) (printf "alt_names=%s" (env "DNS_NAMES")) (printf "uri_sans=spiffe://sandbox.local/%s" $service) "private_key_format=pkcs8" -}}
+{{- .Key | writeToFile "/certs/service.key" "" "" "0600" "preserve_on_empty" -}}
+{{ .Cert }}{{ .CA }}
+{{- end }}

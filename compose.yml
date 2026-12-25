@@ -6,10 +6,28 @@ x-logging: &logging
   driver: json-file
   options: { max-size: 10m, max-file: "5" }
 
+# Un agent par service : il obtient et renouvelle son certificat, et ne peut en demander aucun autre.
+x-agent: &agent
+  logging: *logging
+  image: hashicorp/vault:2.2.3
+  entrypoint: [vault, agent, -config=/vault/config/agent.hcl]
+  networks: [vault]
+  user: "${HOST_UID}:0"
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+# Clés privées en mémoire uniquement : elles disparaissent avec les conteneurs.
+x-tls: &tls
+  driver: local
+  driver_opts: { type: tmpfs, device: tmpfs, o: "size=1m,mode=0750,uid=${HOST_UID},gid=0" }
+
 services:
   proxy: # seul service joignable depuis l'extérieur
     logging: *logging
     image: haproxy:3.4-alpine
+    command: [sh, /infra/reload-on-change.sh, "kill -USR2 1", --, haproxy, -W, -db, -f, /usr/local/etc/haproxy/haproxy.cfg]
     ports:
       - "127.0.0.1:8443:8443" # public : application, connexion, API
       - "127.0.0.1:9443:9443" # privé : administration de Keycloak
@@ -19,10 +37,10 @@ services:
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     volumes:
+      - tls-proxy:/certs:ro
+      - ./infra/reload-on-change.sh:/infra/reload-on-change.sh:ro
       - ./infra/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
-      - ${CERTS_DIR}/proxy.crt:/certs/proxy.crt:ro
-      - ${CERTS_DIR}/proxy.key:/certs/proxy.key:ro
-      - ${CERTS_DIR}/ca.crt:/certs/ca.crt:ro
+      - ${CERTS_DIR}/ca.crt:/infra/ca.crt:ro
 
   web: # application Vue et son backend (BFF)
     logging: *logging
@@ -30,6 +48,7 @@ services:
     environment:
       SERVER_ADDRESS: 0.0.0.0
       CERTS_DIR: /certs
+      CA_FILE: /infra/ca.crt
       API_URL: https://api:8443
       IDP_INTERNAL_URL: https://keycloak:8543
     networks: [app]
@@ -39,9 +58,8 @@ services:
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     volumes:
-      - ${CERTS_DIR}/documents-web.crt:/certs/documents-web.crt:ro
-      - ${CERTS_DIR}/documents-web.key:/certs/documents-web.key:ro
-      - ${CERTS_DIR}/ca.crt:/certs/ca.crt:ro
+      - tls-web:/certs:ro
+      - ${CERTS_DIR}/ca.crt:/infra/ca.crt:ro
 
   api:
     logging: *logging
@@ -49,6 +67,7 @@ services:
     environment:
       SERVER_ADDRESS: 0.0.0.0
       CERTS_DIR: /certs
+      CA_FILE: /infra/ca.crt
       DB_HOST: postgres:5432
       IDP_INTERNAL_URL: https://keycloak:8543
     networks: [app, data]
@@ -58,10 +77,8 @@ services:
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     volumes:
-      - ${CERTS_DIR}/documents-api.crt:/certs/documents-api.crt:ro
-      - ${CERTS_DIR}/documents-api.key:/certs/documents-api.key:ro
-      - ${CERTS_DIR}/ca.crt:/certs/ca.crt:ro
-      - ${CERTS_DIR}/documents-api.pk8:/certs/documents-api.pk8:ro
+      - tls-api:/certs:ro
+      - ${CERTS_DIR}/ca.crt:/infra/ca.crt:ro
 
   postgres:
     logging: *logging
@@ -71,48 +88,103 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?lancer scripts/dev-setup.sh}
     networks: [data]
     volumes:
+      - tls-postgres:/certs:ro
       - postgres-data:/var/lib/postgresql
-      - ${CERTS_DIR}/postgres.crt:/certs/postgres.crt:ro
-      - ${CERTS_DIR}/postgres.key:/certs/postgres.key:ro
-      - ${CERTS_DIR}/ca.crt:/certs/ca.crt:ro
+      - ${CERTS_DIR}/ca.crt:/infra/ca.crt:ro
+      - ./infra/reload-on-change.sh:/infra/reload-on-change.sh:ro
+      - ./infra/postgres-start.sh:/infra/postgres-start.sh:ro
       - ./infra/pg_hba.conf:/infra/pg_hba.conf:ro
       - ./infra/schema.sql:/docker-entrypoint-initdb.d/1-schema.sql:ro
       - ./infra/grants.sql:/docker-entrypoint-initdb.d/2-grants.sql:ro
-    # PostgreSQL refuse une clé privée lisible par d'autres : on la copie avec les bons droits.
-    entrypoint:
-      - sh
-      - -c
-      - |
-        install -d -o postgres /tls &&
-        install -o postgres -m 600 /certs/postgres.crt /certs/postgres.key /certs/ca.crt /infra/pg_hba.conf /tls/ &&
-        exec docker-entrypoint.sh postgres -c ssl=on -c ssl_min_protocol_version=TLSv1.3 \
-          -c ssl_cert_file=/tls/postgres.crt -c ssl_key_file=/tls/postgres.key -c ssl_ca_file=/tls/ca.crt \
-          -c hba_file=/tls/pg_hba.conf
+    entrypoint: [sh, /infra/postgres-start.sh]
 
   keycloak:
     logging: *logging
     image: quay.io/keycloak/keycloak:26.8.4
     user: "${HOST_UID}:0" # propriétaire de la clé privée (0600)
-    command: start --import-realm
+    entrypoint: [sh, -c, "until [ -s /certs/service.crt ] && [ -s /certs/service.key ]; do sleep 1; done; exec /opt/keycloak/bin/kc.sh start --import-realm"]
     environment:
       KC_DB: dev-file
       KC_HOSTNAME: https://auth.localhost:8443
       KC_HOSTNAME_ADMIN: https://admin.localhost:9443
       KC_HTTPS_PORT: 8543
-      KC_HTTPS_CERTIFICATE_FILE: /certs/keycloak.crt
-      KC_HTTPS_CERTIFICATE_KEY_FILE: /certs/keycloak.key
+      KC_HTTPS_CERTIFICATE_FILE: /certs/service.crt
+      KC_HTTPS_CERTIFICATE_KEY_FILE: /certs/service.key
+      KC_HTTPS_CERTIFICATES_RELOAD_PERIOD: 1m
       KC_HTTPS_CLIENT_AUTH: request
-      KC_TRUSTSTORE_PATHS: /certs/ca.crt
+      KC_TRUSTSTORE_PATHS: /infra/ca.crt
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?lancer scripts/dev-setup.sh}
       DEMO_PASSWORD: ${DEMO_PASSWORD:?lancer scripts/dev-setup.sh}
     networks: [app]
     volumes:
+      - tls-keycloak:/certs:ro
       - keycloak-data:/opt/keycloak/data
-      - ${CERTS_DIR}/keycloak.crt:/certs/keycloak.crt:ro
-      - ${CERTS_DIR}/keycloak.key:/certs/keycloak.key:ro
-      - ${CERTS_DIR}/ca.crt:/certs/ca.crt:ro
+      - ${CERTS_DIR}/ca.crt:/infra/ca.crt:ro
       - ./infra/realm.json:/opt/keycloak/data/import/realm.json:ro
+
+  vault: # autorité de certification des services
+    logging: *logging
+    image: hashicorp/vault:2.2.3
+    networks: [vault]
+    user: "0" # le temps de copier la clé, puis su-exec
+    entrypoint:
+      - sh
+      - -c
+      - |
+        install -d -o vault /tls && install -o vault -m 600 /bootstrap/vault.crt /bootstrap/vault.key /tls/ &&
+        exec su-exec vault vault server -config=/vault/config/server.hcl
+    volumes:
+      - vault-data:/vault/file
+      - ./infra/vault/server.hcl:/vault/config/server.hcl:ro
+      - ${CERTS_DIR}/vault.crt:/bootstrap/vault.crt:ro
+      - ${CERTS_DIR}/vault.key:/bootstrap/vault.key:ro
+      - ${CERTS_DIR}/ca.crt:/bootstrap/ca.crt:ro
+
+  agent-proxy:
+    <<: *agent
+    environment: { SERVICE: proxy, DNS_NAMES: "app.localhost,auth.localhost", HOME: /tmp }
+    volumes:
+      - ./infra/vault/agent.hcl:/vault/config/agent.hcl:ro
+      - ./infra/vault/certificate.ctmpl:/vault/config/certificate.ctmpl:ro
+      - ${CERTS_DIR}/agents/proxy:/bootstrap
+      - tls-proxy:/certs
+
+  agent-web:
+    <<: *agent
+    environment: { SERVICE: documents-web, DNS_NAMES: "web", HOME: /tmp }
+    volumes:
+      - ./infra/vault/agent.hcl:/vault/config/agent.hcl:ro
+      - ./infra/vault/certificate.ctmpl:/vault/config/certificate.ctmpl:ro
+      - ${CERTS_DIR}/agents/documents-web:/bootstrap
+      - tls-web:/certs
+
+  agent-api:
+    <<: *agent
+    environment: { SERVICE: documents-api, DNS_NAMES: "api,api.localhost", HOME: /tmp }
+    volumes:
+      - ./infra/vault/agent.hcl:/vault/config/agent.hcl:ro
+      - ./infra/vault/certificate.ctmpl:/vault/config/certificate.ctmpl:ro
+      - ${CERTS_DIR}/agents/documents-api:/bootstrap
+      - tls-api:/certs
+
+  agent-keycloak:
+    <<: *agent
+    environment: { SERVICE: keycloak, DNS_NAMES: "admin.localhost", HOME: /tmp }
+    volumes:
+      - ./infra/vault/agent.hcl:/vault/config/agent.hcl:ro
+      - ./infra/vault/certificate.ctmpl:/vault/config/certificate.ctmpl:ro
+      - ${CERTS_DIR}/agents/keycloak:/bootstrap
+      - tls-keycloak:/certs
+
+  agent-postgres:
+    <<: *agent
+    environment: { SERVICE: postgres, DNS_NAMES: "postgres.localhost", HOME: /tmp }
+    volumes:
+      - ./infra/vault/agent.hcl:/vault/config/agent.hcl:ro
+      - ./infra/vault/certificate.ctmpl:/vault/config/certificate.ctmpl:ro
+      - ${CERTS_DIR}/agents/postgres:/bootstrap
+      - tls-postgres:/certs
 
   lab: # parcours guidé Playwright : vérifie l'ensemble et régénère docs/LAB.md
     build: ./lab
@@ -135,8 +207,16 @@ networks:
     internal: true
   data:
     internal: true
+  vault:
+    internal: true
 
 # Effacés uniquement par « scripts/lab.sh down ».
 volumes:
   postgres-data:
   keycloak-data:
+  vault-data:
+  tls-proxy: *tls
+  tls-web: *tls
+  tls-api: *tls
+  tls-keycloak: *tls
+  tls-postgres: *tls

@@ -1,12 +1,15 @@
-# Pour développer l'API hors conteneur : publie PostgreSQL et Keycloak sur la machine locale.
-#   docker compose --env-file ~/.zero-trust-api/.env -f compose.yml -f compose.dev.yml up -d postgres keycloak
+# Pour développer l'API hors conteneur, sans Vault : publie PostgreSQL et Keycloak sur la machine locale,
+# avec les certificats de scripts/dev-setup.sh --dev.
+#   ./scripts/lab.sh dev
 services:
   postgres:
     ports: ["127.0.0.1:5433:5432"]
     networks: [data, dev]
+    volumes: ["${CERTS_DIR}/dev/postgres:/certs:ro"]
   keycloak:
     ports: ["127.0.0.1:9443:8543"]
     networks: [app, dev]
+    volumes: ["${CERTS_DIR}/dev/keycloak:/certs:ro"]
 
 networks:
   dev:

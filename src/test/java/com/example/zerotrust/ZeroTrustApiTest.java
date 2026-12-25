@@ -71,7 +71,7 @@ class ZeroTrustApiTest {
         Path certs = Files.createTempDirectory("zero-trust-test");
         certs.toFile().deleteOnExit();
         PKI.ca.write(certs, "ca");
-        PKI.issue("documents-api", dns("localhost")).write(certs, "documents-api");
+        PKI.issue("documents-api", dns("localhost")).write(certs, "service");
 
         var jwks = HttpsServer.create(new InetSocketAddress("localhost", 0), 0);
         jwks.setHttpsConfigurator(new HttpsConfigurator(PKI.sslContext(PKI.issue("idp", dns("localhost")))));
@@ -85,6 +85,7 @@ class ZeroTrustApiTest {
         jwks.start();
 
         registry.add("certs-dir", certs::toString);
+        registry.add("ca-file", () -> certs.resolve("ca.crt").toString());
         registry.add("zero-trust.token.issuer", () -> ISSUER);
         registry.add("zero-trust.token.jwk-set-uri", () -> "https://localhost:" + jwks.getAddress().getPort() + "/jwks");
         registry.add("spring.datasource.url", () -> "jdbc:h2:mem:api;MODE=PostgreSQL;DB_CLOSE_DELAY=-1");

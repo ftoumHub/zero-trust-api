@@ -40,6 +40,7 @@
 <tr><td><code>api</code></td><td>Vérifie chaque requête et décide de chaque accès</td></tr>
 <tr><td><code>keycloak</code></td><td>Connecte les utilisateurs et émet les jetons</td></tr>
 <tr><td><code>postgres</code></td><td>Stocke les documents</td></tr>
+<tr><td><code>vault</code></td><td>Délivre les certificats, renouvelés par un agent par service</td></tr>
 </table></div>
 </section>
 
@@ -63,9 +64,10 @@ cd zero-trust-api
 <section id="identites">
 <h2>Donner une identité à chaque application</h2>
 <p>Une adresse IP n'est pas une identité. Ici, chaque service reçoit un certificat qui porte son nom sous la forme d'une URI SPIFFE, par exemple <code>spiffe://sandbox.local/documents-web</code>.</p>
+<p>Vault délivre ceux des services, comme on le verra <a href="#certificats">plus loin</a>. Un script crée ceux de Vault lui-même et des clients de démonstration :</p>
 {{code scripts/dev-setup.sh | T=spiffe:// | issue unknown}}
 <p>Le certificat <code>unknown</code> est valide mais n'a aucun droit. Il servira à montrer qu'être signé par la bonne autorité ne suffit pas.</p>
-<p>Les clés sont écrites dans <code>~/.zero-trust-api</code>, lisibles par vous seul, et non dans le projet. Chaque conteneur ne reçoit que la sienne.</p>
+<p>Ces clés sont écrites dans <code>~/.zero-trust-api</code>, lisibles par vous seul, et non dans le projet. Celles des services ne touchent jamais le disque, et chaque conteneur ne reçoit que la sienne.</p>
 </section>
 
 <section id="mtls">
@@ -128,7 +130,7 @@ docker run --rm --network zero-trust-api_app postgres:18-alpine getent hosts pos
 {{code infra/grants.sql | grant connect | grant select}}
 <p>Les conteneurs <code>web</code> et <code>api</code> tournent sans privilège, sans shell et sur un système de fichiers en lecture seule.</p>
 <h3>Empêcher les données de sortir</h3>
-<p>Un attaquant qui prend le contrôle d'un conteneur cherche ensuite à envoyer les données ailleurs. Les réseaux <code>app</code> et <code>data</code> sont donc déclarés internes : aucun chemin vers Internet.</p>
+<p>Un attaquant qui prend le contrôle d'un conteneur cherche ensuite à envoyer les données ailleurs. Tous les réseaux sauf <code>edge</code> sont donc déclarés internes : aucun chemin vers Internet.</p>
 {{code compose.yml | # « internal » | # Effacés}}
 </section>
 
@@ -146,6 +148,60 @@ docker run --rm --network zero-trust-api_app postgres:18-alpine getent hosts pos
 {{shot limite-debit | Après une rafale de 150 requêtes, alice est freinée. L'accès revient seul en quelques secondes.}}
 <h3>L'administration à part</h3>
 <p>Par l'entrée publique, la console de Keycloak répond 404. Elle n'est accessible que par le port 9443, à réserver au réseau d'administration en production. Cette entrée sert aussi aux clients qui s'authentifient par certificat auprès de Keycloak.</p>
+</section>
+
+<section id="certificats">
+<h2>Confier les certificats à Vault</h2>
+<p>Toute la sécurité repose maintenant sur des certificats. S'ils durent des mois et que n'importe quel script peut en créer, le problème n'a fait que se déplacer. HashiCorp Vault devient l'autorité qui les délivre : pour 24 heures, et à chacun le sien.</p>
+{{diagram certificates | L'exemple de web. Chaque service a son propre agent, son propre rôle et son propre volume.}}
+<p>Un rôle fixe les noms qu'un service peut demander. Une politique lui interdit tout le reste :</p>
+{{code scripts/vault.sh | # Un service ne peut demander | v policy write}}
+<p>L'agent demande le certificat, l'écrit en mémoire, puis le renouvelle à mi-vie. L'ancien reste valable douze heures, le temps que tout le monde passe au nouveau :</p>
+{{code infra/vault/agent.hcl | template_config { | lease_renewal_threshold}}
+<h3>Renouveler sans déconnecter personne</h3>
+<p>Voici le piège de cette étape. Un jeton est lié au certificat de <code>web</code>. Si <code>web</code> change de certificat, tous les jetons en cours deviennent inutilisables, et tous les utilisateurs sont déconnectés deux fois par jour.</p>
+<p><code>web</code> garde donc ses certificats encore valables, et choisit pour chaque jeton celui auquel il est lié :</p>
+{{code web/src/main/java/com/example/web/MtlsClients.java | ClientHttpRequestFactory boundTo | .map(Generation::factory)}}
+<p>Vérifiez-le : ce test connecte alice, renouvelle les cinq certificats d'un coup, puis essaie d'obtenir l'identité de l'API avec les droits de <code>web</code>.</p>
+<pre tabindex="0"><code>./scripts/test-rotation.sh</code></pre>
+<pre tabindex="0"><code>ok    200  alice est connectée
+ok    aucun  service présentant encore l'ancien certificat
+ok    200  alice, connectée avant, l'est toujours
+ok    200  bob se connecte après le renouvellement
+ok    effacé  identifiant de départ de web
+ok    refusé  web demande le certificat de l'API</code></pre>
+<h3>Ce que Vault ne résout pas</h3>
+<ul>
+<li><strong>Le premier secret.</strong> Pour prouver qui il est, l'agent a besoin d'un identifiant déposé par le script. Il ne sert qu'une fois et expire en dix minutes, mais il existe. Sur Kubernetes, la plateforme fournirait cette preuve.</li>
+<li><strong>L'ouverture de Vault.</strong> Il démarre verrouillé. Le lab garde la clé d'ouverture et le jeton administrateur dans <code>~/.zero-trust-api</code> ; en production, on répartit la clé entre plusieurs personnes ou on la confie à un service dédié.</li>
+</ul>
+<p>Vault est distribué sous licence BUSL, qui n'est pas une licence libre. <a href="https://openbao.org/">OpenBao</a>, son dérivé libre, offre les mêmes fonctions ; ce projet n'a pas été testé avec lui.</p>
+</section>
+
+<section id="flux">
+<h2>Cartographier les flux réseau</h2>
+<p>Toutes les pièces sont en place. Avant d'ouvrir un pare-feu ou d'enquêter sur un incident, il faut savoir quelles connexions sont normales. Il y en a onze :</p>
+{{diagram flows | Chaque flèche part de celui qui ouvre la connexion. Le proxy est à cheval sur la limite : c'est le seul conteneur relié à l'extérieur, par le réseau edge.}}
+<div class="table"><table>
+<tr><th>N°</th><th>De → vers</th><th>Port</th><th>Protocole</th><th>Preuve présentée</th></tr>
+<tr><td>1</td><td>Navigateur → <code>proxy</code></td><td>8443</td><td>HTTPS</td><td>Cookie de session et jeton anti-CSRF</td></tr>
+<tr><td>2</td><td>Client à certificat → <code>proxy</code></td><td>8443</td><td>mTLS, relayé sans être ouvert</td><td>Certificat client et jeton lié</td></tr>
+<tr><td>3</td><td>Administration, client à certificat → <code>proxy</code></td><td>9443</td><td>TLS, relayé sans être ouvert</td><td>Compte administrateur, ou certificat client</td></tr>
+<tr><td>4</td><td><code>proxy</code> → <code>web</code></td><td>8444</td><td>mTLS</td><td>Certificat de <code>proxy</code></td></tr>
+<tr><td>5</td><td><code>proxy</code> → <code>keycloak</code></td><td>8543</td><td>HTTPS rechiffré (depuis 1) ou relayé (depuis 3)</td><td>Mot de passe de l'utilisateur, ou certificat client</td></tr>
+<tr><td>6</td><td><code>proxy</code> → <code>api</code></td><td>8443</td><td>mTLS, relayé (suite de 2)</td><td>Certificat client et jeton lié</td></tr>
+<tr><td>7</td><td><code>web</code> → <code>keycloak</code></td><td>8543</td><td>mTLS</td><td>Certificat de <code>web</code></td></tr>
+<tr><td>8</td><td><code>api</code> → <code>keycloak</code></td><td>8543</td><td>HTTPS</td><td>Aucune : lecture des clés publiques</td></tr>
+<tr><td>9</td><td><code>web</code> → <code>api</code></td><td>8443</td><td>mTLS</td><td>Certificat de <code>web</code> et jeton lié</td></tr>
+<tr><td>10</td><td><code>api</code> → <code>postgres</code></td><td>5432</td><td>mTLS</td><td>Certificat de <code>api</code>, sans mot de passe</td></tr>
+<tr><td>11</td><td>Agents → <code>vault</code></td><td>8200</td><td>HTTPS</td><td>Identifiant à usage unique, puis jeton d'une heure renouvelé</td></tr>
+</table></div>
+<p>Tout est chiffré, y compris entre conteneurs. Deux protections se complètent :</p>
+<ul>
+<li><strong>Entre réseaux</strong>, il n'y a pas de chemin : <code>web</code> ne peut pas joindre la base, et aucun service ne peut joindre Vault, seulement son agent.</li>
+<li><strong>Dans un même réseau</strong>, Docker laisse tout passer. <code>keycloak</code> pourrait donc ouvrir une connexion vers <code>api</code>, mais sans certificat attendu elle serait refusée.</li>
+</ul>
+<p>Seul <code>proxy</code> garde un accès sortant vers Internet, par le réseau <code>edge</code>. En production, fermez-le au pare-feu.</p>
 </section>
 
 <section id="frontend">
@@ -199,7 +255,7 @@ ok    ---  réseau app : sortie vers Internet bloquée</code></pre>
 <tr><td>Arrêter en gardant les données</td><td><code>./scripts/lab.sh stop</code></td></tr>
 <tr><td>Sauvegarder</td><td><code>./scripts/backup.sh</code></td></tr>
 <tr><td>Restaurer</td><td><code>./scripts/restore.sh &lt;dossier&gt; --oui</code></td></tr>
-<tr><td>Renouveler les certificats, valables 30 jours</td><td><code>./scripts/dev-setup.sh</code> puis <code>./scripts/lab.sh up</code></td></tr>
+<tr><td>Renouveler tout de suite un certificat</td><td><code>./scripts/rotate.sh web</code></td></tr>
 <tr><td>Tout effacer</td><td><code>./scripts/lab.sh down</code></td></tr>
 </table></div>
 <p>Le <a href="{{repo}}/blob/main/docs/MAINTENANCE.md">guide de maintenance</a> détaille le calendrier, les mises à jour, la recherche de failles et le changement d'autorité de certification.</p>
@@ -209,7 +265,7 @@ ok    ---  réseau app : sortie vers Internet bloquée</code></pre>
 <h2>Aller vers la production</h2>
 <p>Ce projet est un lab : il montre les mécanismes, il ne remplace pas une plateforme. Voici ce qui l'en sépare.</p>
 {{diagram roadmap | Cinq chantiers, indépendants les uns des autres, mènent du lab à une exploitation réelle.}}
-<p>Commencez par la MFA et le retrait de <code>documents-cli</code>, le client de démonstration qui échange un mot de passe contre un jeton. Gardez aussi en tête deux limites : un jeton déjà émis reste valable jusqu'à cinq minutes, et il n'y a pas de liste de révocation des certificats.</p>
+<p>Commencez par la MFA et le retrait de <code>documents-cli</code>, le client de démonstration qui échange un mot de passe contre un jeton. Gardez aussi en tête deux limites : un jeton déjà émis reste valable jusqu'à cinq minutes, et il n'y a pas de liste de révocation : un certificat de service volé reste utilisable jusqu'à 24 heures.</p>
 <p>Pour continuer, parcourez le <a href="{{repo}}/blob/main/docs/LAB.md">guide illustré complet</a> ou le <a href="{{repo}}">code source</a>.</p>
 </section>
 </main>
