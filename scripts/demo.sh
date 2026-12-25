@@ -18,8 +18,8 @@ check() { # attendu, description, application, jeton, arguments curl...
   if [[ $got == "$want" ]]; then echo "ok    $got  $what"; else echo "ECHEC $got (attendu $want)  $what"; failures=$((failures + 1)); fi
 }
 
-ALICE=$(token alice); BOB=$(token bob)
-[[ -n $ALICE && -n $BOB ]] || { echo "Impossible d'obtenir un jeton"; exit 1; }
+ALICE=$(token alice); BOB=$(token bob); DIANE=$(token diane)
+[[ -n $ALICE && -n $BOB && -n $DIANE ]] || { echo "Impossible d'obtenir un jeton"; exit 1; }
 
 if curl -s --max-time 30 --cacert ca.crt "$API/api/documents" -o /dev/null; then
   echo "ECHEC connexion acceptée sans certificat"; failures=$((failures + 1))
@@ -35,6 +35,8 @@ echo "ok    201  alice crée un document CONFIDENTIAL"
 check 200 "alice lit son document"                             documents-cli "$ALICE" "$API$LOCATION"
 check 404 "bob ne le voit pas"                                 documents-cli "$BOB"   "$API$LOCATION"
 check 403 "bob ne peut pas créer au-dessus de son habilitation" documents-cli "$BOB"  -d "$DOC" "$API/api/documents"
+check 200 "diane, sans le rôle redacteur, le lit"               documents-cli "$DIANE" "$API$LOCATION"
+check 403 "diane ne peut rien créer, même public"              documents-cli "$DIANE" -d "${DOC/CONFIDENTIAL/PUBLIC}" "$API/api/documents"
 check 401 "jeton d'alice volé, rejoué depuis reporting"        reporting     "$ALICE" "$API$LOCATION"
 check 403 "certificat valide mais application inconnue"        unknown       "$ALICE" "$API$LOCATION"
 check 204 "alice supprime son document"                        documents-cli "$ALICE" -X DELETE "$API$LOCATION"

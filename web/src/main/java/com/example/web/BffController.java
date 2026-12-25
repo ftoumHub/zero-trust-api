@@ -30,7 +30,8 @@ import org.springframework.web.client.RestClient;
 @RestController
 class BffController {
 
-    record Me(String id, String name, String department, String clearance) {}
+    /** canWrite ne sert qu'à l'affichage : c'est l'API qui refuse. */
+    record Me(String id, String name, String department, String clearance, boolean canWrite) {}
 
     private final MtlsClients mtls;
     private final String apiUrl;
@@ -41,9 +42,11 @@ class BffController {
     }
 
     @GetMapping("/bff/me")
-    Me me(@AuthenticationPrincipal OidcUser user) {
+    Me me(@AuthenticationPrincipal OidcUser user,
+          @RegisteredOAuth2AuthorizedClient("keycloak") OAuth2AuthorizedClient client) {
         return new Me(user.getSubject(), user.getPreferredUsername(),
-                user.getClaimAsString("department"), user.getClaimAsString("clearance"));
+                user.getClaimAsString("department"), user.getClaimAsString("clearance"),
+                client.getAccessToken().getScopes().contains("documents:write"));
     }
 
     @GetMapping("/api/documents")

@@ -63,6 +63,14 @@ test('parcours guidé', async ({ browser, playwright }) => {
     await bound.evaluate((e) => e.scrollIntoView({ block: 'center' }))
     await guide.shot(admin, 'keycloak-jeton-lie', 'Jetons liés au certificat (RFC 8705).')
 
+    guide.text(ROLE_SCOPE)
+    await admin.goto(`${CONSOLE}/client-scopes`)
+    await admin.getByRole('link', { name: 'documents:write', exact: true }).click()
+    await admin.getByRole('tab', { name: 'Scope', exact: true }).click()
+    const role = admin.getByRole('row').filter({ hasText: 'redacteur' })
+    await expect(role).toBeVisible()
+    await guide.shot(admin, 'keycloak-role-scope', 'Le scope documents:write est réservé au rôle redacteur.', role)
+
     guide.text(USER_PROFILE)
     await admin.goto(`${CONSOLE}/realm-settings/user-profile`)
     await admin.getByRole('link', { name: 'clearance', exact: true }).click()
@@ -145,9 +153,32 @@ test('parcours guidé', async ({ browser, playwright }) => {
     guide.text(CAROL_READS)
     await open(carol, 'carol')
     await carol.getByRole('button', { name: TITLE }).click()
-    await expect(carol.getByText('Lecture seule')).toBeVisible()
+    await expect(carol.getByText("votre compte n'a pas le droit d'écrire")).toBeVisible()
     await expect(carol.getByRole('button', { name: 'Modifier' })).toHaveCount(0)
-    await guide.shot(carol, 'carol-lecture', 'Carol (finance, CONFIDENTIAL) lit le document sans pouvoir le modifier.')
+    await expect(carol.getByRole('button', { name: 'Nouveau document' })).toHaveCount(0)
+    await guide.shot(carol, 'carol-lecture', 'Carol lit le document. Sans le rôle redacteur, elle ne peut rien créer ni modifier.')
+    // L'interface masque le bouton, l'API refuse aussi : le jeton de carol n'a pas documents:write.
+    const draft = { title: 'Note', content: 'x', classification: 'PUBLIC' }
+    expect(await rawFetch(carol, 'POST', '/api/documents', draft)).toBe(403)
+
+    guide.text(GIVE_ROLE)
+    await admin.goto(`${CONSOLE}/users`)
+    await admin.getByRole('link', { name: 'carol', exact: true }).click()
+    await admin.getByRole('tab', { name: 'Role mapping', exact: true }).click()
+    await admin.getByRole('button', { name: 'Assign role' }).first().click()
+    await admin.getByRole('menuitem', { name: 'Realm roles' }).click()
+    const roles = admin.getByRole('dialog')
+    await roles.getByRole('row', { name: /redacteur/ }).getByRole('checkbox').check()
+    await guide.shot(admin, 'attribuer-role', 'Attribution du rôle redacteur à carol.')
+    await roles.getByRole('button', { name: 'Assign', exact: true }).click()
+    await expect(admin.getByRole('row').filter({ hasText: 'redacteur' })).toBeVisible()
+
+    await carol.getByRole('button', { name: 'Se déconnecter' }).click()
+    await expect(carol.getByRole('link', { name: 'Se connecter' })).toBeVisible()
+    await open(carol, 'carol')
+    await carol.getByRole('button', { name: TITLE }).click()
+    await expect(carol.getByText('seul le propriétaire peut modifier')).toBeVisible()
+    await guide.shot(carol, 'carol-redactrice', "Carol peut créer des documents, mais pas modifier celui d'alice.", carol.getByRole('button', { name: 'Nouveau document' }))
   })
 
   await test.step('6. Tenter de contourner les contrôles', async () => {
@@ -377,6 +408,7 @@ cat ~/.zero-trust-api/.env
 |---|---|---|---|
 | \`alice\` | \`DEMO_PASSWORD\` | finance | CONFIDENTIAL |
 | \`bob\` | \`DEMO_PASSWORD\` | it | INTERNAL |
+| \`diane\`, lecture seule | \`DEMO_PASSWORD\` | finance | CONFIDENTIAL |
 | \`admin\` (console Keycloak) | \`KEYCLOAK_ADMIN_PASSWORD\` | | |
 
 Ouvrir <https://app.localhost:8443>. Les noms en \`.localhost\` désignent votre machine, sans rien configurer. Le navigateur affiche un avertissement, car l'autorité de certification est locale :
@@ -406,6 +438,13 @@ const CERTIFICATE_BOUND = `
 
 Onglet **Advanced**. Keycloak inscrit l'empreinte du certificat dans le jeton. Volé, il est inutilisable sans la clé
 privée correspondante.`
+
+const ROLE_SCOPE = `
+### Réserver l'écriture à un rôle
+
+Menu **Client scopes**, \`documents:write\`, onglet **Scope**. Sans rôle dans cette liste, Keycloak accorderait le droit
+d'écrire à tout le monde. Avec \`redacteur\`, seules les personnes ayant ce rôle le reçoivent dans leur jeton.
+Pour le refaire : **Realm roles** > **Create role**, puis ici **Assign role** > **Realm roles**.`
 
 const USER_PROFILE = `
 ### Attributs de l'utilisateur
@@ -446,7 +485,14 @@ Utiliser une fenêtre privée par utilisateur pour garder plusieurs sessions ouv
 const BOB_DENIED = `
 L'interface laisse bob choisir « Confidentiel ». Elle n'est pas une barrière : c'est l'API qui décide, et elle refuse.`
 
-const CAROL_READS = `Carol, créée à l'étape 3, partage le département d'alice et a l'habilitation requise.`
+const CAROL_READS = `Carol, créée à l'étape 3, partage le département d'alice et a l'habilitation requise.
+Elle n'a pas encore le rôle \`redacteur\` : l'application ne lui propose pas d'écrire, et l'API le refuserait.`
+
+const GIVE_ROLE = `
+### Donner le droit d'écrire
+
+Dans Keycloak, menu **Users**, ouvrir carol, onglet **Role mapping**, puis **Assign role** > **Realm roles**. Un rôle
+ajouté prend effet à la connexion suivante : carol se déconnecte, puis se reconnecte.`
 
 const ATTACKS = `
 ## 6. Tenter de contourner les contrôles
@@ -455,7 +501,8 @@ Le parcours exécute ces tentatives et échoue si l'une d'elles réussit.
 
 | Tentative | Résultat |
 |---|---|
-| Carol envoie elle-même la requête de modification, sans passer par l'interface | 403 |
+| Sans le rôle \`redacteur\`, carol envoie elle-même une requête de création | 403 |
+| Avec ce rôle, elle envoie une requête de modification du document d'alice | 403 |
 | Bob demande le document par son identifiant | 404, comme s'il n'existait pas |
 | Requête de suppression sans jeton anti-CSRF | 403 |
 | Appel sans session | 401 |

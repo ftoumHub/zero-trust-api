@@ -41,6 +41,7 @@ cat ~/.zero-trust-api/.env
 |---|---|---|---|
 | `alice` | `DEMO_PASSWORD` | finance | CONFIDENTIAL |
 | `bob` | `DEMO_PASSWORD` | it | INTERNAL |
+| `diane`, lecture seule | `DEMO_PASSWORD` | finance | CONFIDENTIAL |
 | `admin` (console Keycloak) | `KEYCLOAK_ADMIN_PASSWORD` | | |
 
 Ouvrir <https://app.localhost:8443>. Les noms en `.localhost` désignent votre machine, sans rien configurer. Le navigateur affiche un avertissement, car l'autorité de certification est locale :
@@ -91,12 +92,22 @@ privée correspondante.
 
 *Jetons liés au certificat (RFC 8705).*
 
+### Réserver l'écriture à un rôle
+
+Menu **Client scopes**, `documents:write`, onglet **Scope**. Sans rôle dans cette liste, Keycloak accorderait le droit
+d'écrire à tout le monde. Avec `redacteur`, seules les personnes ayant ce rôle le reçoivent dans leur jeton.
+Pour le refaire : **Realm roles** > **Create role**, puis ici **Assign role** > **Realm roles**.
+
+![Le scope documents:write est réservé au rôle redacteur.](images/07-keycloak-role-scope.png)
+
+*Le scope documents:write est réservé au rôle redacteur.*
+
 ### Attributs de l'utilisateur
 
 **Realm settings**, onglet **User profile**. Les décisions d'accès reposent sur `department` et `clearance`.
 Si l'utilisateur pouvait les modifier lui-même, il choisirait ses propres droits.
 
-![L'attribut clearance n'est modifiable que par un administrateur.](images/07-keycloak-attribut.png)
+![L'attribut clearance n'est modifiable que par un administrateur.](images/08-keycloak-attribut.png)
 
 *L'attribut clearance n'est modifiable que par un administrateur.*
 
@@ -104,14 +115,14 @@ Si l'utilisateur pouvait les modifier lui-même, il choisirait ses propres droit
 
 Menu **Users**, bouton **Add user**. L'habilitation accepte `PUBLIC`, `INTERNAL` ou `CONFIDENTIAL`.
 
-![Création de carol, département finance, habilitation CONFIDENTIAL.](images/08-creer-carol.png)
+![Création de carol, département finance, habilitation CONFIDENTIAL.](images/09-creer-carol.png)
 
 *Création de carol, département finance, habilitation CONFIDENTIAL.*
 
 Une fois carol créée, onglet **Credentials**, bouton **Set password**. Désactiver **Temporary** pour éviter un
 changement de mot de passe à la première connexion.
 
-![Mot de passe de carol, avec Temporary désactivé.](images/09-mot-de-passe-carol.png)
+![Mot de passe de carol, avec Temporary désactivé.](images/10-mot-de-passe-carol.png)
 
 *Mot de passe de carol, avec Temporary désactivé.*
 
@@ -120,7 +131,7 @@ changement de mot de passe à la première connexion.
 Sur <https://app.localhost:8443>, cliquer sur **Se connecter**. Le mot de passe est saisi chez Keycloak, jamais dans
 l'application.
 
-![Connexion d'alice. L'adresse est celle de Keycloak (auth.localhost).](images/10-connexion.png)
+![Connexion d'alice. L'adresse est celle de Keycloak (auth.localhost).](images/11-connexion.png)
 
 *Connexion d'alice. L'adresse est celle de Keycloak (auth.localhost).*
 
@@ -128,11 +139,11 @@ l'application.
 
 Cliquer sur **Nouveau document**. Le propriétaire et le département ne sont pas demandés : l'API les lit dans le jeton.
 
-![Création d'un document confidentiel.](images/11-nouveau-document.png)
+![Création d'un document confidentiel.](images/12-nouveau-document.png)
 
 *Création d'un document confidentiel.*
 
-![Alice est propriétaire : elle peut modifier et supprimer.](images/12-document-cree.png)
+![Alice est propriétaire : elle peut modifier et supprimer.](images/13-document-cree.png)
 
 *Alice est propriétaire : elle peut modifier et supprimer.*
 
@@ -145,21 +156,35 @@ Utiliser une fenêtre privée par utilisateur pour garder plusieurs sessions ouv
 | Lire un document confidentiel d'alice | oui | oui, même département | non, il ne le voit pas |
 | Le modifier ou le supprimer | oui | non | non |
 
-![Bob (it, INTERNAL) : le document d'alice n'apparaît pas.](images/13-bob-liste.png)
+![Bob (it, INTERNAL) : le document d'alice n'apparaît pas.](images/14-bob-liste.png)
 
 *Bob (it, INTERNAL) : le document d'alice n'apparaît pas.*
 
 L'interface laisse bob choisir « Confidentiel ». Elle n'est pas une barrière : c'est l'API qui décide, et elle refuse.
 
-![L'API refuse à bob un niveau supérieur à son habilitation.](images/14-bob-refus.png)
+![L'API refuse à bob un niveau supérieur à son habilitation.](images/15-bob-refus.png)
 
 *L'API refuse à bob un niveau supérieur à son habilitation.*
 
 Carol, créée à l'étape 3, partage le département d'alice et a l'habilitation requise.
+Elle n'a pas encore le rôle `redacteur` : l'application ne lui propose pas d'écrire, et l'API le refuserait.
 
-![Carol (finance, CONFIDENTIAL) lit le document sans pouvoir le modifier.](images/15-carol-lecture.png)
+![Carol lit le document. Sans le rôle redacteur, elle ne peut rien créer ni modifier.](images/16-carol-lecture.png)
 
-*Carol (finance, CONFIDENTIAL) lit le document sans pouvoir le modifier.*
+*Carol lit le document. Sans le rôle redacteur, elle ne peut rien créer ni modifier.*
+
+### Donner le droit d'écrire
+
+Dans Keycloak, menu **Users**, ouvrir carol, onglet **Role mapping**, puis **Assign role** > **Realm roles**. Un rôle
+ajouté prend effet à la connexion suivante : carol se déconnecte, puis se reconnecte.
+
+![Attribution du rôle redacteur à carol.](images/17-attribuer-role.png)
+
+*Attribution du rôle redacteur à carol.*
+
+![Carol peut créer des documents, mais pas modifier celui d'alice.](images/18-carol-redactrice.png)
+
+*Carol peut créer des documents, mais pas modifier celui d'alice.*
 
 ## 6. Tenter de contourner les contrôles
 
@@ -167,7 +192,8 @@ Le parcours exécute ces tentatives et échoue si l'une d'elles réussit.
 
 | Tentative | Résultat |
 |---|---|
-| Carol envoie elle-même la requête de modification, sans passer par l'interface | 403 |
+| Sans le rôle `redacteur`, carol envoie elle-même une requête de création | 403 |
+| Avec ce rôle, elle envoie une requête de modification du document d'alice | 403 |
 | Bob demande le document par son identifiant | 404, comme s'il n'existait pas |
 | Requête de suppression sans jeton anti-CSRF | 403 |
 | Appel sans session | 401 |
@@ -188,7 +214,7 @@ docker compose --env-file ~/.zero-trust-api/.env logs api | grep AUDIT
 
 HAProxy accepte 100 requêtes par adresse IP en 10 secondes, puis répond 429. L'accès revient seul quand le débit baisse.
 
-![Après 150 requêtes simultanées, alice est freinée quelques secondes.](images/16-limite-debit.png)
+![Après 150 requêtes simultanées, alice est freinée quelques secondes.](images/19-limite-debit.png)
 
 *Après 150 requêtes simultanées, alice est freinée quelques secondes.*
 
@@ -196,11 +222,11 @@ HAProxy accepte 100 requêtes par adresse IP en 10 secondes, puis répond 429. L
 
 Dans Keycloak, menu **Users**, ouvrir carol et abaisser son habilitation.
 
-![L'habilitation de carol passe à INTERNAL.](images/17-retirer-habilitation.png)
+![L'habilitation de carol passe à INTERNAL.](images/20-retirer-habilitation.png)
 
 *L'habilitation de carol passe à INTERNAL.*
 
-![Après reconnexion, carol n'a plus accès au document.](images/18-carol-sans-acces.png)
+![Après reconnexion, carol n'a plus accès au document.](images/21-carol-sans-acces.png)
 
 *Après reconnexion, carol n'a plus accès au document.*
 
@@ -211,13 +237,13 @@ en haut de page reste celle de la connexion.
 
 Alice ouvre son document, clique sur **Modifier** et le passe en « Interne ». Bob clique sur **Actualiser**.
 
-![Le document est devenu interne : bob peut maintenant le lire.](images/19-bob-lecture.png)
+![Le document est devenu interne : bob peut maintenant le lire.](images/22-bob-lecture.png)
 
 *Le document est devenu interne : bob peut maintenant le lire.*
 
 Alice supprime enfin son document. Une confirmation est demandée.
 
-![Confirmation avant suppression.](images/20-suppression.png)
+![Confirmation avant suppression.](images/23-suppression.png)
 
 *Confirmation avant suppression.*
 

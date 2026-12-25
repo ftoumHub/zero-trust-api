@@ -13,6 +13,8 @@ export interface Me {
   name: string
   department: string | null
   clearance: Classification | null
+  /** Pour l'affichage seulement : c'est l'API qui refuse. */
+  canWrite: boolean
 }
 
 export interface DocumentInput {

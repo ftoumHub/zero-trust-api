@@ -161,6 +161,24 @@ def decision():
     return v
 
 
+def role():
+    v = View(980, 400, "Vue des droits d'écriture : du rôle de la personne au scope du jeton")
+    v.add("u", "actor", "Alice et Bob", 10, 80, 160, 70)
+    v.add("d", "actor", "Diane", 10, 290, 160, 70)
+    v.add("kc", "component", "Keycloak", 230, 10, 480, 380, group=True, logos=["keycloak"])
+    v.add("r", "role", "Rôle redacteur", 255, 80, 170, 70)
+    v.add("s", "data-object", "Scope", 515, 80, 170, 70, note=["documents:write"])
+    v.add("i", "application-function", "Émettre le jeton", 385, 290, 170, 70)
+    v.add("api", "component", "API documents", 800, 185, 170, 70, logos=["springboot"])
+    v.rel("assignment", "u:r", "r:l")
+    v.rel("association", "r:r", "s:l", "ouvre")
+    v.rel("access", "i:t:-40", "r:b:20", "l'a-t-elle ?", via=[(430, 220), (360, 220)], at=(372, 205))
+    v.rel("access", "i:t:40", "s:b:-20", "si oui, l'inclut", via=[(510, 220), (580, 220)], at=(590, 205))
+    v.rel("flow", "d:r", "i:l", "se connecte")
+    v.rel("flow", "i:r", "api:b", "jeton sans documents:write", via=[(885, 325)], at=(840, 350))
+    return v
+
+
 def deployment():
     v = View(940, 880, "Vue technologique : conteneurs, réseaux et ports")
     v.add("host", "node", "Machine hôte : Docker", 10, 10, 920, 860, group=True, logos=["docker"])
@@ -275,4 +293,4 @@ def roadmap():
     return v
 
 
-VIEWS = {f.__name__: f for f in (motivation, overview, layers, cooperation, decision, deployment, entry, certificates, files, flows, roadmap)}
+VIEWS = {f.__name__: f for f in (motivation, overview, layers, cooperation, role, decision, deployment, entry, certificates, files, flows, roadmap)}

@@ -64,6 +64,7 @@ cd zero-trust-api
 <tr><th>Compte</th><th>Mot de passe</th><th>Département</th><th>Habilitation</th></tr>
 <tr><td><code>alice</code></td><td><code>DEMO_PASSWORD</code></td><td>finance</td><td>CONFIDENTIAL</td></tr>
 <tr><td><code>bob</code></td><td><code>DEMO_PASSWORD</code></td><td>it</td><td>INTERNAL</td></tr>
+<tr><td><code>diane</code>, lecture seule</td><td><code>DEMO_PASSWORD</code></td><td>finance</td><td>CONFIDENTIAL</td></tr>
 <tr><td><code>admin</code>, console Keycloak</td><td><code>KEYCLOAK_ADMIN_PASSWORD</code></td><td></td><td></td></tr>
 </table></div>
 <p class="check"><strong>À vérifier :</strong> <code>https://app.localhost:8443</code> affiche la page d'accueil. Les noms en <code>.localhost</code> désignent votre propre machine, sans rien configurer. Le navigateur vous avertit que le certificat est inconnu : c'est normal, il vient d'une autorité locale créée pour vous.</p>
@@ -98,6 +99,52 @@ cd zero-trust-api
 <p>Attention à un détail : Spring vérifie l'empreinte quand elle est présente, mais accepte un jeton qui n'en contient pas. C'est la validation de <code>cnf</code> ci-dessus qui la rend obligatoire.</p>
 <h3>Le réglage côté Keycloak</h3>
 {{shot keycloak-jeton-lie | Client documents-web, onglet Advanced : les jetons sont liés au certificat.}}
+</section>
+
+<section id="role">
+<h2>Réserver l'écriture à un rôle</h2>
+<p>Un <strong>scope</strong> dit ce que le jeton permet : <code>documents:write</code> autorise à écrire. Un <strong>rôle</strong> dit ce qu'est une personne : <code>redacteur</code>. Par défaut, Keycloak ne fait aucun lien entre les deux. Dès que l'application demande <code>documents:write</code>, il l'accorde à tout le monde.</p>
+<p>Il faut donc lui dire que ce scope est réservé aux personnes qui ont ce rôle :</p>
+{{diagram role | Diane n'a pas le rôle. Elle se connecte normalement, mais son jeton ne contient pas le droit d'écrire.}}
+<h3>Lier le rôle au scope, étape par étape</h3>
+<p>C'est déjà fait dans ce projet. Voici comment le reproduire dans la console, royaume <strong>zero-trust</strong> :</p>
+<ol>
+<li><strong>Créer le rôle.</strong> Menu <strong>Realm roles</strong>, bouton <strong>Create role</strong>, nom <code>redacteur</code>, puis <strong>Save</strong>. À ce stade, il n'a aucun effet.</li>
+<li><strong>Le donner aux personnes.</strong> Menu <strong>Users</strong>, ouvrir la personne, onglet <strong>Role mapping</strong>, <strong>Assign role</strong>, <strong>Realm roles</strong>, cocher <code>redacteur</code>, <strong>Assign</strong>.</li>
+<li><strong>Le lier au scope.</strong> Menu <strong>Client scopes</strong>, ouvrir <code>documents:write</code>, onglet <strong>Scope</strong>, <strong>Assign role</strong>, <strong>Realm roles</strong>, cocher <code>redacteur</code>, <strong>Assign</strong>.</li>
+</ol>
+{{shot keycloak-role-scope | Client scopes, documents:write, onglet Scope. Tant que cette liste est vide, tout le monde reçoit le scope.}}
+<p>L'ordre compte sur un système en service : dès la troisième étape, une personne sans le rôle ne peut plus écrire.</p>
+<p>Ne confondez pas cet onglet <strong>Scope</strong> avec l'onglet <strong>Client scopes</strong> d'une application. Le second choisit les scopes que l'application peut demander ; le premier, les personnes qui peuvent les obtenir.</p>
+<p>Dans le fichier importé au premier démarrage, le lien tient en quelques lignes :</p>
+{{code infra/realm.json | "scopeMappings" | "redacteur"}}
+<h3>Ce que fait Keycloak à chaque jeton</h3>
+<ol>
+<li>L'application demande <code>documents:read</code> et <code>documents:write</code>, toujours les deux.</li>
+<li>Pour chaque scope, Keycloak regarde les rôles qui lui sont liés. Aucun rôle : il l'accorde. Un ou plusieurs : la personne doit en avoir au moins un.</li>
+<li>Il retire les autres du jeton, sans erreur. La connexion réussit, avec moins de droits.</li>
+</ol>
+<div class="table"><table>
+<tr><th>Personne</th><th>Rôle</th><th>Scopes dans son jeton</th><th>Créer un document</th></tr>
+<tr><td>alice, bob</td><td><code>redacteur</code></td><td><code>documents:read documents:write</code></td><td>oui</td></tr>
+<tr><td>diane</td><td>aucun</td><td><code>documents:read</code></td><td>403</td></tr>
+</table></div>
+<p>L'API n'a pas changé d'une ligne. Elle ignore jusqu'à l'existence du rôle et vérifie seulement le scope, dans le jeton et pour l'application :</p>
+{{code src/main/java/com/example/zerotrust/security/SecurityConfig.java | private static AuthorizationManager<RequestAuthorizationContext> scope | allOf(user, workload)}}
+<h3>Quand le changement prend effet</h3>
+<ul>
+<li><strong>Rôle retiré</strong> : au renouvellement du jeton, soit cinq minutes au plus, sans déconnexion.</li>
+<li><strong>Rôle ajouté</strong> : à la connexion suivante. Un renouvellement ne donne jamais plus de droits que la connexion d'origine.</li>
+</ul>
+<p>Pour vérifier un réglage sans se connecter à la place de quelqu'un : <strong>Clients</strong>, <code>documents-web</code>, onglet <strong>Client scopes</strong>, puis <strong>Evaluate</strong>. Ajoutez <code>documents:write</code>, choisissez une personne, et Keycloak montre le jeton qu'elle recevrait.</p>
+<h3>Rôle, scope ou attribut ?</h3>
+<div class="table"><table>
+<tr><th></th><th>Question</th><th>Exemple</th></tr>
+<tr><td>Rôle</td><td>Que fait cette personne dans l'organisation ?</td><td><code>redacteur</code></td></tr>
+<tr><td>Scope</td><td>Que permet ce jeton ?</td><td><code>documents:write</code></td></tr>
+<tr><td>Attribut</td><td>Quelle donnée sert à juger un document précis ?</td><td><code>clearance</code>, <code>department</code></td></tr>
+</table></div>
+<p>Avoir le rôle ne donne pas tous les documents : il faut encore passer l'étape suivante.</p>
 </section>
 
 <section id="decision">
@@ -272,7 +319,7 @@ ok    refusé  web demande le certificat de l'API</code></pre>
 <p>Un programme a son propre certificat. Il n'a besoin ni de <code>web</code> ni de cookie.</p>
 {{diagram activity_program | Le même certificat doit servir à obtenir le jeton et à l'utiliser : c'est ce qui rend un jeton volé inutilisable.}}
 <h3 id="a-jeton">Renouveler le jeton, ou perdre un droit</h3>
-<p>Un jeton dure cinq minutes. Son renouvellement est invisible pour l'utilisateur, et c'est aussi à ce moment qu'un droit retiré prend effet.</p>
+<p>Un jeton dure cinq minutes. Son renouvellement est invisible pour l'utilisateur, et c'est aussi à ce moment qu'un droit ou un rôle retiré prend effet.</p>
 {{diagram activity_token | Si le compte a été désactivé, le renouvellement échoue et la personne doit se reconnecter.}}
 <h3 id="a-certificat">Renouveler un certificat</h3>
 <p>Cette activité n'a pas de fin : elle tourne tant que le lab est allumé.</p>
@@ -293,7 +340,9 @@ ok    refusé  web demande le certificat de l'API</code></pre>
 <h3>Ajouter carol</h3>
 <p>Dans la console <code>https://admin.localhost:9443/admin</code>, royaume <strong>zero-trust</strong>, créez une utilisatrice du département d'alice, puis donnez-lui un mot de passe dans l'onglet <strong>Credentials</strong>.</p>
 {{shot creer-carol | Les deux attributs encadrés déterminent ses droits. Seul un administrateur peut les modifier.}}
-{{shot carol-lecture | Carol lit le document d'alice, mais ne peut pas le modifier.}}
+{{shot carol-lecture | Carol lit le document d'alice. Sans le rôle redacteur, elle ne peut rien créer ni modifier.}}
+<p>Donnez-lui ensuite le rôle <code>redacteur</code>, comme expliqué <a href="#role">plus haut</a>, puis reconnectez-la.</p>
+{{shot carol-redactrice | Le bouton Nouveau document apparaît. Le document d'alice reste en lecture seule : carol n'en est pas propriétaire.}}
 </section>
 
 <section id="attaquer">
@@ -305,11 +354,13 @@ ok    201  alice crée un document CONFIDENTIAL
 ok    200  alice lit son document
 ok    404  bob ne le voit pas
 ok    403  bob ne peut pas créer au-dessus de son habilitation
+ok    200  diane, sans le rôle redacteur, le lit
+ok    403  diane ne peut rien créer, même public
 ok    401  jeton d'alice volé, rejoué depuis reporting
 ok    403  certificat valide mais application inconnue
 ok    204  alice supprime son document
 ok    ---  réseau app : sortie vers Internet bloquée</code></pre>
-<p>La sixième ligne est la plus parlante : le jeton d'alice est authentique et encore valide, mais présenté par une autre application il ne vaut rien.</p>
+<p>La huitième ligne est la plus parlante : le jeton d'alice est authentique et encore valide, mais présenté par une autre application il ne vaut rien.</p>
 <p>Le parcours Playwright va plus loin depuis un vrai navigateur : requête forgée sans passer par l'interface, écriture sans jeton anti-CSRF, recherche de jetons dans la page, accès direct à la base, contournement de HAProxy, essais de mots de passe en masse.</p>
 <pre tabindex="0"><code>./scripts/lab.sh</code></pre>
 <p>Retrouvez ensuite les refus dans l'audit :</p>
@@ -337,6 +388,13 @@ ok    ---  réseau app : sortie vers Internet bloquée</code></pre>
 {{diagram roadmap | Cinq chantiers, indépendants les uns des autres, mènent du lab à une exploitation réelle.}}
 <p>Commencez par la MFA et le retrait de <code>documents-cli</code>, le client de démonstration qui échange un mot de passe contre un jeton. Gardez aussi en tête deux limites : un jeton déjà émis reste valable jusqu'à cinq minutes, et il n'y a pas de liste de révocation : un certificat de service volé reste utilisable jusqu'à 24 heures.</p>
 <p>Pour continuer, parcourez le <a href="{{repo}}/blob/main/docs/LAB.md">guide illustré complet</a> ou le <a href="{{repo}}">code source</a>.</p>
+</section>
+
+<section id="ressources">
+<h2>Approfondir chaque technologie</h2>
+<p>Ce tutoriel va à l'essentiel. Voici de quoi creuser, en commençant dans chaque rubrique par les explications les plus accessibles. Les pages en français sont marquées (fr), les autres sont en anglais.</p>
+<p>Par où commencer ? Quatre lectures suffisent pour suivre le tutoriel : les Essentiels de l'ANSSI, l'article sur SPIFFE, l'introduction à OAuth 2.0 et l'article sur le BFF.</p>
+{{resources}}
 </section>
 </main>
 </div>

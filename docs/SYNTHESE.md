@@ -14,7 +14,7 @@ selon les principes du zero-trust. Cette page résume l'ensemble ; pour le pas �
 
 | Adresse | Service | Comptes |
 |---|---|---|
-| <https://app.localhost:8443> | Application web | `alice`, `bob` (`DEMO_PASSWORD`) |
+| <https://app.localhost:8443> | Application web | `alice`, `bob`, `diane` en lecture seule (`DEMO_PASSWORD`) |
 | <https://admin.localhost:9443/admin> | Console Keycloak | `admin` (`KEYCLOAK_ADMIN_PASSWORD`) |
 | <https://api.localhost:8443> | API, certificat client obligatoire | voir `scripts/demo.sh` |
 
@@ -52,7 +52,8 @@ Le [tutoriel](https://ftoumhub.github.io/zero-trust-api/#flux) contient la carte
 1. **L'application appelante** : certificat client (mTLS, TLS 1.3) et présence dans une liste blanche.
 2. **L'utilisateur** : jeton de 5 minutes au plus, lié au certificat de l'application. Volé et rejoué depuis une autre
    application, il est refusé (401).
-3. **Le droit d'agir** : le jeton et l'application doivent tous deux avoir le droit demandé.
+3. **Le droit d'agir** : le jeton et l'application doivent tous deux avoir le droit demandé. Keycloak ne met le droit
+   d'écrire que dans le jeton des personnes ayant le rôle `redacteur`.
 4. **Le document** : habilitation, propriétaire et département. Un document interdit répond 404, pour ne pas révéler
    qu'il existe.
 
@@ -65,7 +66,8 @@ Elle se connecte à la base par certificat, avec un rôle qui ne peut ni vider l
 |---|---|
 | Lire un document public ou interne | aucune |
 | Lire un document confidentiel | être propriétaire ou du même département |
-| Modifier, supprimer | être propriétaire |
+| Créer | avoir le rôle `redacteur` |
+| Modifier, supprimer | être propriétaire et avoir le rôle `redacteur` |
 
 ## Vérifications
 
@@ -78,7 +80,7 @@ Elle se connecte à la base par certificat, avec un rôle qui ne peut ni vider l
 
 Le serveur `web` n'a pas de tests unitaires : seul le parcours Playwright le couvre.
 
-`LAB.md` et ses 20 captures sont générés par ce parcours, et seulement s'il réussit. Pour changer le texte, modifier
+`LAB.md` et ses 23 captures sont générés par ce parcours, et seulement s'il réussit. Pour changer le texte, modifier
 `lab/lab.spec.ts`.
 
 ## À savoir

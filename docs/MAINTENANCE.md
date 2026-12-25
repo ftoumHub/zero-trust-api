@@ -42,7 +42,7 @@ dc exec agent-web cat /certs/service.crt | openssl x509 -noout -enddate      # o
 ```
 
 L'état de santé doit être `UP` ; il passe à `DOWN` si la base ne répond plus. Pour un contrôle complet,
-`./scripts/demo.sh` doit afficher neuf lignes `ok` et `./scripts/test-rotation.sh` six.
+`./scripts/demo.sh` doit afficher onze lignes `ok` et `./scripts/test-rotation.sh` six.
 
 ## Lire les journaux
 
@@ -138,6 +138,7 @@ Tous les anciens certificats sont refusés dès le redémarrage. Supprimer ensui
 **Un utilisateur** : console Keycloak, **Users**, ouvrir le compte, puis :
 
 - pour réduire ses droits, modifier `clearance` ou `department` ;
+- pour lui interdire d'écrire, onglet **Role mapping**, retirer `redacteur` ;
 - pour le bloquer, désactiver **Enabled**.
 
 L'effet est complet en 5 minutes au plus, durée de vie d'un jeton déjà émis.
@@ -151,7 +152,7 @@ Dans la console Keycloak, sur la fiche du compte : onglet **Credentials**, **Res
 trouve dans le royaume **master**, les autres dans **zero-trust**.
 
 Reporter ensuite la valeur dans `~/.zero-trust-api/.env`, car `demo.sh` et le parcours Playwright la lisent :
-`KEYCLOAK_ADMIN_PASSWORD` pour `admin`, `DEMO_PASSWORD` pour `alice` et `bob`, qui partagent le même. Modifier `.env`
+`KEYCLOAK_ADMIN_PASSWORD` pour `admin`, `DEMO_PASSWORD` pour `alice`, `bob` et `diane`, qui partagent le même. Modifier `.env`
 seul ne change aucun compte existant.
 
 `POSTGRES_PASSWORD` ne sert qu'à la création de la base : aucune connexion réseau par mot de passe n'est acceptée.
@@ -212,6 +213,20 @@ dc exec postgres psql -U postgres documents        # puis ALTER TABLE ...
 
 et, pour le royaume, dans la console Keycloak. Reporter toujours la même modification dans `infra/`. Si le schéma doit
 évoluer souvent, adopter Flyway avec un rôle distinct de celui de l'API.
+
+## Réserver l'écriture au rôle `redacteur`
+
+Déjà en place sur une installation neuve. Sur une installation créée avant l'ajout de ce rôle, tout le monde peut écrire.
+Dans la console Keycloak, royaume **zero-trust** :
+
+1. **Realm roles**, **Create role**, nom `redacteur`, **Save**.
+2. Donner le rôle à chaque personne qui doit écrire : **Users**, la personne, **Role mapping**, **Assign role**,
+   **Realm roles**.
+3. **Client scopes**, `documents:write`, onglet **Scope**, **Assign role**, **Realm roles**, `redacteur`.
+
+Garder cet ordre : dès l'étape 3, une personne sans le rôle ne peut plus écrire. Un rôle retiré disparaît du jeton à son
+renouvellement, en 5 minutes au plus. Un rôle ajouté demande une nouvelle connexion. Le
+[tutoriel](https://ftoumhub.github.io/zero-trust-api/#role) explique le mécanisme.
 
 ## Régler HAProxy
 

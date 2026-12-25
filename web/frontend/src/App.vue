@@ -14,7 +14,7 @@ const busy = ref(false)
 const error = ref('')
 const notice = ref('')
 
-const isOwner = computed(() => selected.value?.ownerId === user.value?.id)
+const canEdit = computed(() => !!user.value?.canWrite && selected.value?.ownerId === user.value.id)
 const date = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeStyle: 'short' })
 
 onMounted(async () => {
@@ -108,7 +108,7 @@ const logout = () => run(async () => location.assign(await api.logout()))
     <section class="list" aria-label="Liste des documents">
       <div class="bar">
         <h1>Documents accessibles</h1>
-        <button :disabled="busy" @click="show(null, 'create')">Nouveau document</button>
+        <button v-if="user.canWrite" :disabled="busy" @click="show(null, 'create')">Nouveau document</button>
       </div>
       <ul v-if="documents.length">
         <li v-for="d in documents" :key="d.id">
@@ -119,7 +119,7 @@ const logout = () => run(async () => location.assign(await api.logout()))
           </button>
         </li>
       </ul>
-      <p v-else-if="!busy" class="empty">Aucun document accessible avec vos droits. Créez le premier.</p>
+      <p v-else-if="!busy" class="empty">Aucun document accessible avec vos droits.{{ user.canWrite ? ' Créez le premier.' : '' }}</p>
       <div v-if="page > 0 || documents.length === api.PAGE_SIZE" class="bar">
         <button class="quiet" :disabled="busy || page === 0" @click="goTo(page - 1)">Précédents</button>
         <button class="quiet" :disabled="busy || documents.length < api.PAGE_SIZE" @click="goTo(page + 1)">Suivants</button>
@@ -146,16 +146,19 @@ const logout = () => run(async () => location.assign(await api.logout()))
           Département : {{ selected.department ?? 'non renseigné' }}
         </p>
         <p class="content">{{ selected.content }}</p>
-        <div v-if="isOwner && !confirming" class="actions">
+        <div v-if="canEdit && !confirming" class="actions">
           <button :disabled="busy" @click="show(selected, 'edit')">Modifier</button>
           <button class="quiet" :disabled="busy" @click="confirming = true">Supprimer</button>
         </div>
-        <div v-else-if="isOwner" class="actions">
+        <div v-else-if="canEdit" class="actions">
           <span>Supprimer définitivement ?</span>
           <button class="danger" :disabled="busy" @click="remove">Supprimer le document</button>
           <button class="quiet" :disabled="busy" @click="confirming = false">Annuler</button>
         </div>
-        <p v-else class="meta">Lecture seule : seul le propriétaire peut modifier ce document.</p>
+        <p v-else class="meta">
+          Lecture seule :
+          {{ user.canWrite ? 'seul le propriétaire peut modifier ce document.' : "votre compte n'a pas le droit d'écrire." }}
+        </p>
       </article>
       <p v-else class="empty">Sélectionnez un document pour le lire.</p>
     </section>

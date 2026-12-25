@@ -1,12 +1,18 @@
+/* Trois voix : titres et repères, texte suivi, code. Polices libres (OFL), servies par le site lui-même. */
+@font-face { font-family: "Bricolage Grotesque"; src: url(fonts/bricolage-grotesque.woff2) format("woff2"); font-weight: 200 800; font-display: swap; }
+@font-face { font-family: "Source Serif 4"; src: url(fonts/source-serif-4.woff2) format("woff2"); font-weight: 200 900; font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url(fonts/jetbrains-mono.woff2) format("woff2"); font-weight: 100 800; font-display: swap; }
 :root { --ink: #1b2624; --soft: #55645f; --line: #cdd7d3; --page: #fbfcfb; --band: #edf2f0; --accent: #0f5c55; color-scheme: light dark;
-  font: 17px/1.65 "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; scroll-padding-top: 1.5rem; }
+  --title: "Bricolage Grotesque", "Segoe UI", Arial, sans-serif; --mono: "JetBrains Mono", Consolas, Menlo, monospace;
+  font: 18px/1.65 "Source Serif 4", Georgia, serif; scroll-padding-top: 1.5rem; }
 @media (prefers-color-scheme: dark) { :root { --ink: #e4ebe8; --soft: #a0afa9; --line: #37443f; --page: #131a18; --band: #1c2623; --accent: #74cabe; } }
 * { box-sizing: border-box; }
 body { margin: 0; color: var(--ink); background: var(--page); }
 a { color: var(--accent); }
+nav, h1, h2, h3, th, figcaption, .note { font-family: var(--title); }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .layout { display: grid; grid-template-columns: 17rem minmax(0, 1fr); }
-nav { position: sticky; top: 0; height: 100vh; overflow-y: auto; padding: 2rem 1.5rem; background: var(--band); font-size: .93rem; line-height: 1.4; }
+nav { position: sticky; top: 0; height: 100vh; overflow-y: auto; padding: 2rem 1.5rem; background: var(--band); font-size: .88rem; line-height: 1.35; }
 nav strong { display: block; margin-bottom: 1rem; font-size: 1.05rem; }
 nav ol { margin: 0; padding: 0 0 0 1.4rem; }
 nav li { padding: .3rem 0; }
@@ -20,32 +26,36 @@ aside { max-width: none !important; margin: 2rem 0; padding: 1.25rem 1.5rem; bor
 aside > p { max-width: 70ch; }
 aside h3 { margin-top: 0; }
 aside > :last-child { margin-bottom: 0; }
-h1 { margin: 0 0 1rem; font-size: 2.5rem; line-height: 1.15; text-wrap: balance; }
-h2 { margin: 0 0 1rem; font-size: 1.75rem; line-height: 1.25; text-wrap: balance; }
-h3 { margin: 2.25rem 0 .5rem; font-size: 1.2rem; }
+h1 { margin: 0 0 1rem; font-size: 3rem; font-weight: 800; line-height: 1.05; letter-spacing: -.02em; text-wrap: balance; }
+h2 { margin: 0 0 1rem; font-size: 2rem; font-weight: 700; line-height: 1.15; letter-spacing: -.01em; text-wrap: balance; }
+h3 { margin: 2.25rem 0 .5rem; font-size: 1.25rem; font-weight: 650; line-height: 1.3; }
 main { counter-reset: step; }
 section { margin-top: 4rem; padding-top: 2rem; border-top: 1px solid var(--line); counter-increment: step; }
 section h2::before { content: counter(step) ". "; color: var(--accent); }
-.lead { font-size: 1.2rem; }
+.lead { font-size: 1.3rem; line-height: 1.5; }
 figure { margin: 1.75rem 0; }
-figcaption { overflow-wrap: anywhere; margin-top: .5rem; color: var(--soft); font-size: .92rem; }
+figcaption { overflow-wrap: anywhere; margin-top: .5rem; color: var(--soft); font-size: .88rem; line-height: 1.45; }
 img { display: block; max-width: 100%; height: auto; }
 .diagram a { display: block; padding: 1rem; overflow-x: auto; background: #fff; border: 1px solid var(--line); border-radius: 6px; }
 .diagram img { width: 100%; min-width: 42rem; }
 .shot img { border: 1px solid var(--line); border-radius: 6px; }
 .shot { max-width: 48rem !important; }
-pre { margin: 0; padding: 1rem 1.2rem; overflow-x: auto; background: var(--band); border-radius: 6px; font: .84rem/1.6 Consolas, Menlo, "Liberation Mono", monospace; }
+pre { margin: 0; padding: 1rem 1.2rem; overflow-x: auto; background: var(--band); border-radius: 6px; font: .74rem/1.65 var(--mono); }
+pre code { font: inherit; }
+pre, code { font-variant-ligatures: none; }
 .code figcaption { margin: 0 0 .35rem; }
-:not(pre) > code { padding: .1em .3em; background: var(--band); border-radius: 4px; font: .9em Consolas, Menlo, "Liberation Mono", monospace; overflow-wrap: anywhere; }
+:not(pre) > code { padding: .1em .3em; background: var(--band); border-radius: 4px; font: .82em var(--mono); overflow-wrap: anywhere; }
 .table { overflow-x: auto; margin: 1.5rem 0; }
 table { border-collapse: collapse; min-width: 34rem; }
+th { font-size: .88rem; }
 th, td { padding: .55rem 1.25rem .55rem 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
 .check { padding: 1rem 1.2rem; background: var(--band); border-radius: 6px; }
 @media (max-width: 60rem) {
   .layout { display: block; }
   nav { position: static; height: auto; padding: 1.25rem; }
   main { padding: 2rem 1.25rem 4rem; }
-  h1 { font-size: 2rem; }
+  h1 { font-size: 2.2rem; }
+  h2 { font-size: 1.7rem; }
 }
 .brick { display: flex; align-items: center; gap: .7rem; margin-top: 3rem; font-size: 1.35rem; }
 .brick img { box-sizing: content-box; padding: 5px; background: #fff; border: 1px solid var(--line); border-radius: 6px; }

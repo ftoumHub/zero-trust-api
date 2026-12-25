@@ -6,6 +6,7 @@ Gestion de documents : API REST (Spring Boot 4.2, Java 21) et application web (V
 
 **Pour démarrer et découvrir l'application, suivre le guide illustré : [docs/LAB.md](docs/LAB.md).**
 Pour comprendre à quoi sert chaque logiciel : [docs/BRIQUES.md](docs/BRIQUES.md).
+Pour approfondir chaque technologie, articles et documentations choisis : [docs/RESSOURCES.md](docs/RESSOURCES.md).
 Vue d'ensemble en une page : [docs/SYNTHESE.md](docs/SYNTHESE.md). Entretien et sauvegardes : [docs/MAINTENANCE.md](docs/MAINTENANCE.md).
 
 ```bash
@@ -39,7 +40,7 @@ Vue d'ensemble en une page : [docs/SYNTHESE.md](docs/SYNTHESE.md). Entretien et 
 | Identifier l'application | URI SPIFFE du certificat, comparée à une liste blanche | `WorkloadFilter` |
 | Identifier l'utilisateur | JWT ES256 : émetteur, audience, dates, durée de vie de 5 min au plus | `SecurityConfig` |
 | Rendre un jeton volé inutilisable ailleurs | Jeton lié au certificat client (RFC 8705), liaison obligatoire | `SecurityConfig` |
-| Moindre privilège | Scope exigé du jeton **et** de l'application ; rôle SQL limité aux lignes | `SecurityConfig`, `infra/grants.sql` |
+| Moindre privilège | Scope exigé du jeton **et** de l'application ; écriture réservée au rôle `redacteur` ; rôle SQL limité aux lignes | `SecurityConfig`, `infra/realm.json`, `infra/grants.sql` |
 | Décision par ressource | Habilitation, propriétaire, département | `DocumentPolicy` |
 | Refus par défaut | Toute route non déclarée est refusée | `SecurityConfig` |
 | Aucun jeton dans le navigateur | Cookie de session `HttpOnly`, jeton anti-CSRF, CSP stricte | `web/`, `SecurityConfig` |
@@ -55,7 +56,7 @@ Prérequis : Java 21 (`sdk env` avec SDKMAN), Maven, Docker avec Compose (`docke
 ```bash
 ./scripts/lab.sh dev                                           # PostgreSQL et Keycloak seuls, certificats locaux
 mvn spring-boot:run                                            # API sur https://api.localhost:8443
-./scripts/demo.sh                                              # parcours alice / bob
+./scripts/demo.sh                                              # parcours alice / bob / diane
 ```
 
 Keycloak met une à deux minutes à démarrer la première fois. `mvn test` ne demande ni Docker ni certificats.

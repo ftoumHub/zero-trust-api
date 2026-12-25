@@ -22,6 +22,22 @@
       }
     }
   ],
+  "roles": {
+    "realm": [
+      {
+        "name": "redacteur",
+        "description": "Peut créer, modifier et supprimer ses documents"
+      }
+    ]
+  },
+  "scopeMappings": [
+    {
+      "clientScope": "documents:write",
+      "roles": [
+        "redacteur"
+      ]
+    }
+  ],
   "clients": [
     {
       "clientId": "documents-cli",
@@ -193,6 +209,9 @@
           "value": "${DEMO_PASSWORD}",
           "temporary": false
         }
+      ],
+      "realmRoles": [
+        "redacteur"
       ]
     },
     {
@@ -208,6 +227,32 @@
         ],
         "clearance": [
           "INTERNAL"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${DEMO_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "redacteur"
+      ]
+    },
+    {
+      "username": "diane",
+      "enabled": true,
+      "email": "diane@example.com",
+      "emailVerified": true,
+      "firstName": "Diane",
+      "lastName": "Demo",
+      "attributes": {
+        "department": [
+          "finance"
+        ],
+        "clearance": [
+          "CONFIDENTIAL"
         ]
       },
       "credentials": [
