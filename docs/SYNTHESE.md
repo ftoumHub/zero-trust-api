@@ -14,9 +14,9 @@ selon les principes du zero-trust. Cette page résume l'ensemble ; pour le pas �
 
 | Adresse | Service | Comptes |
 |---|---|---|
-| <https://localhost:8444> | Application web | `alice`, `bob` (`DEMO_PASSWORD`) |
-| <https://localhost:8543/admin> | Console Keycloak | `admin` (`KEYCLOAK_ADMIN_PASSWORD`) |
-| <https://localhost:8443> | API, certificat client obligatoire | voir `scripts/demo.sh` |
+| <https://app.localhost:8443> | Application web | `alice`, `bob` (`DEMO_PASSWORD`) |
+| <https://admin.localhost:9443/admin> | Console Keycloak | `admin` (`KEYCLOAK_ADMIN_PASSWORD`) |
+| <https://api.localhost:8443> | API, certificat client obligatoire | voir `scripts/demo.sh` |
 
 Les mots de passe sont dans `~/.zero-trust-api/.env`. Le navigateur affiche un avertissement de certificat, normal ici
 car l'autorité de certification est locale.
@@ -25,14 +25,18 @@ car l'autorité de certification est locale.
 
 | Service | Rôle |
 |---|---|
+| `proxy` | HAProxy, seule entrée : aiguille selon le nom demandé, filtre et limite le débit |
 | `web` | Sert l'application Vue, garde les jetons et relaie les appels à l'API (BFF) |
 | `api` | Vérifie chaque requête et décide de l'accès à chaque document |
 | `keycloak` | Connexion des utilisateurs et émission des jetons |
-| `postgres` | Stockage, joignable par l'API et, en local, depuis la machine hôte |
+| `postgres` | Stockage, joignable par l'API seulement |
 
 Vue ne parle pas directement à l'API : un navigateur ne peut pas porter proprement un certificat client, et y stocker
 des jetons les exposerait. Il ne reçoit donc qu'un cookie de session illisible en JavaScript. La connexion passe par
 Keycloak (authorization code + PKCE).
+
+HAProxy déchiffre le trafic des navigateurs pour le filtrer, puis le rechiffre. Celui de l'API est relayé tel quel :
+le certificat du client doit lui parvenir intact. Les réseaux internes n'ont aucun accès à Internet.
 
 ## Ce qui est contrôlé à chaque requête
 
@@ -59,12 +63,12 @@ Elle se connecte à la base par certificat, avec un rôle qui ne peut ni vider l
 | Commande | Ce qu'elle couvre |
 |---|---|
 | `mvn test` | 20 tests de l'API : mTLS, jetons falsifiés ou volés, droits, validation. Sans Docker |
-| `./scripts/lab.sh` | Parcours complet dans le navigateur, dont 7 tentatives de contournement |
+| `./scripts/lab.sh` | Parcours complet dans le navigateur, dont 10 tentatives de contournement |
 | `./scripts/demo.sh` | API appelée directement avec curl, lab démarré |
 
 Le serveur `web` n'a pas de tests unitaires : seul le parcours Playwright le couvre.
 
-`LAB.md` et ses 19 captures sont générés par ce parcours, et seulement s'il réussit. Pour changer le texte, modifier
+`LAB.md` et ses 20 captures sont générés par ce parcours, et seulement s'il réussit. Pour changer le texte, modifier
 `lab/lab.spec.ts`.
 
 ## À savoir
@@ -84,6 +88,7 @@ Le serveur `web` n'a pas de tests unitaires : seul le parcours Playwright le cou
 - Remplacer l'autorité de certification locale (SPIRE, Vault ou cert-manager).
 - Donner à Keycloak une vraie base de données à la place de `dev-file`.
 - Partager les sessions web (Spring Session) s'il y a plusieurs instances de `web`.
-- Ajouter une limitation de débit, le chiffrement des données au repos et l'envoi de l'audit vers un SIEM.
+- Donner à HAProxy un certificat reconnu, et ne pas publier l'entrée d'administration (port 9443).
+- Ajouter le chiffrement des données au repos et l'envoi de l'audit vers un SIEM.
 
 Le [README](../README.md) détaille ces points.

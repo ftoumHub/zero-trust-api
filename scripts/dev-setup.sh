@@ -25,10 +25,11 @@ issue() { # nom, usages, SAN
 }
 
 T=spiffe://sandbox.local
-issue documents-api serverAuth,clientAuth "DNS:localhost,DNS:api,URI:$T/documents-api"
+issue documents-api serverAuth,clientAuth "DNS:localhost,DNS:api,DNS:api.localhost,URI:$T/documents-api"
 issue documents-web serverAuth,clientAuth "DNS:localhost,DNS:web,URI:$T/documents-web"
 issue postgres      serverAuth            "DNS:localhost,DNS:postgres"
-issue keycloak      serverAuth            "DNS:localhost,DNS:keycloak"
+issue keycloak      serverAuth            "DNS:localhost,DNS:keycloak,DNS:admin.localhost"
+issue proxy         serverAuth,clientAuth "DNS:app.localhost,DNS:auth.localhost,URI:$T/proxy"
 issue documents-cli clientAuth            "URI:$T/documents-cli"
 issue reporting     clientAuth            "URI:$T/reporting"
 issue unknown       clientAuth            "URI:$T/unknown"      # CA valide mais hors liste blanche (démo)

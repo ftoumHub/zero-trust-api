@@ -8,7 +8,7 @@ Gestion de documents : API REST (Spring Boot 4.2, Java 21) et application web (V
 Vue d'ensemble en une page : [docs/SYNTHESE.md](docs/SYNTHESE.md). Entretien et sauvegardes : [docs/MAINTENANCE.md](docs/MAINTENANCE.md).
 
 ```bash
-./scripts/lab.sh up      # tout construire et démarrer avec Docker Compose, puis https://localhost:8444
+./scripts/lab.sh up      # tout construire et démarrer avec Docker Compose, puis https://app.localhost:8443
 ./scripts/lab.sh         # idem, puis parcours Playwright qui vérifie tout et régénère le guide
 ./scripts/lab.sh stop    # arrêter en gardant les données
 ./scripts/lab.sh down    # tout arrêter et effacer les données
@@ -21,7 +21,7 @@ Vue d'ensemble en une page : [docs/SYNTHESE.md](docs/SYNTHESE.md). Entretien et 
 | `web/frontend` | Application Vue 3 et TypeScript |
 | `lab` | Parcours Playwright, source du guide |
 | `site` | Tutoriel et vues ArchiMate, publiés par `scripts/publish-site.sh` |
-| `infra` | Royaume Keycloak, schéma et droits PostgreSQL |
+| `infra` | HAProxy, royaume Keycloak, schéma et droits PostgreSQL |
 
 ## Principe
 
@@ -31,6 +31,8 @@ Vue d'ensemble en une page : [docs/SYNTHESE.md](docs/SYNTHESE.md). Entretien et 
 
 | Principe | Mise en œuvre | Code |
 |---|---|---|
+| Une seule entrée | HAProxy : débit limité, administration à part, mTLS de l'API relayé sans être déchiffré | `infra/haproxy.cfg` |
+| Pas de sortie vers Internet | Réseaux internes pour tous les services sauf HAProxy | `compose.yml` |
 | Aucune confiance dans le réseau | TLS 1.3 et certificat client obligatoires (mTLS) | `application.yml` |
 | Identifier l'application | URI SPIFFE du certificat, comparée à une liste blanche | `WorkloadFilter` |
 | Identifier l'utilisateur | JWT ES256 : émetteur, audience, dates, durée de vie de 5 min au plus | `SecurityConfig` |
@@ -50,8 +52,8 @@ Prérequis : Java 21 (`sdk env` avec SDKMAN), Maven, Docker avec Compose (`docke
 
 ```bash
 ./scripts/dev-setup.sh                                         # CA, certificats, mots de passe
-docker compose --env-file ~/.zero-trust-api/.env up -d postgres keycloak
-mvn spring-boot:run                                            # API sur https://localhost:8443
+docker compose --env-file ~/.zero-trust-api/.env -f compose.yml -f compose.dev.yml up -d postgres keycloak
+mvn spring-boot:run                                            # API sur https://api.localhost:8443
 ./scripts/demo.sh                                              # parcours alice / bob
 ```
 
@@ -80,9 +82,11 @@ Corps : `{"title": "...", "content": "...", "classification": "PUBLIC|INTERNAL|C
 - **Certificats** : remplacer la CA locale par SPIRE, cert-manager ou Vault, avec des certificats de quelques heures.
   L'API ne consulte ni CRL ni OCSP : pour bloquer une application, la retirer de la liste blanche et redémarrer.
 - **Révocation** : un jeton déjà émis reste valable jusqu'à 5 minutes.
-- **Reverse proxy** : un proxy qui termine le TLS casse le mTLS. Le laisser passer (TLS passthrough) ou revoir ce point.
+- **HAProxy** : lui donner un certificat reconnu par les navigateurs, ajuster les limites au trafic réel et ne pas publier
+  le port 9443. Sous Docker, tous les appelants locaux partagent la même adresse IP, donc la même limite. HAProxy
+  garde un accès sortant : le fermer au pare-feu.
 - **Keycloak** : la base embarquée `dev-file` ne convient qu'au développement.
-- **Hors périmètre** : limitation de débit, chiffrement des données au repos, envoi de l'audit vers un SIEM.
+- **Hors périmètre** : chiffrement des données au repos, envoi de l'audit vers un SIEM.
 
 ## Licence
 

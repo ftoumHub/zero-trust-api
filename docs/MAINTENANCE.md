@@ -35,20 +35,21 @@ dc() { docker-compose --env-file ~/.zero-trust-api/.env "$@"; }
 ```bash
 dc ps
 cd ~/.zero-trust-api
-curl --cacert ca.crt --cert documents-cli.crt --key documents-cli.key https://localhost:8443/actuator/health
+curl --cacert ca.crt --cert documents-cli.crt --key documents-cli.key https://api.localhost:8443/actuator/health
 for c in ca documents-web; do echo "$c $(openssl x509 -in $c.crt -noout -enddate)"; done
 ```
 
 L'état de santé doit être `UP` ; il passe à `DOWN` si la base ne répond plus. Pour un contrôle complet,
-`./scripts/demo.sh` doit afficher huit lignes `ok`.
+`./scripts/demo.sh` doit afficher neuf lignes `ok`.
 
 ## Lire les journaux
 
 ```bash
-dc logs --tail=100 api                             # ou web, keycloak, postgres
+dc logs --tail=100 api                             # ou proxy, web, keycloak, postgres
 dc logs api | grep '"decision":"DENY"'             # accès refusés à un document
 dc logs api | grep -E '"status":(401|403)'         # requêtes refusées
 dc logs web | grep 'Connexion refusée'             # connexions échouées
+dc logs proxy | grep ' 429 '                       # appelants freinés
 ```
 
 À surveiller : une série de refus pour un même `subject`, ou un `workload` inconnu. Le champ `requestId` relie une
@@ -158,7 +159,7 @@ socket Docker, donc à toute la machine : n'utiliser que l'image officielle.
 | Spring Boot | `pom.xml` **et** `web/pom.xml`, même version |
 | Vue, Vite, TypeScript | `web/frontend/package.json`, puis `npm install --package-lock-only` |
 | Playwright | `lab/package.json` **et** `lab/Dockerfile`, même version, puis `npm install --package-lock-only` |
-| Keycloak, PostgreSQL | `compose.yml` |
+| HAProxy, Keycloak, PostgreSQL | `compose.yml` |
 | Java, Node | `Dockerfile` et `web/Dockerfile` |
 
 1. `./scripts/backup.sh`
@@ -191,6 +192,22 @@ dc exec postgres psql -U postgres documents        # puis ALTER TABLE ...
 
 et, pour le royaume, dans la console Keycloak. Reporter toujours la même modification dans `infra/`. Si le schéma doit
 évoluer souvent, adopter Flyway avec un rôle distinct de celui de l'API.
+
+## Régler HAProxy
+
+Modifier `infra/haproxy.cfg`, vérifier, puis appliquer :
+
+```bash
+dc exec proxy haproxy -c -f /usr/local/etc/haproxy/haproxy.cfg
+dc restart proxy
+```
+
+Les limites sont les nombres comparés à `sc_http_req_rate` : 100 requêtes en 10 secondes pour l'application, 10 envois de
+mot de passe par minute.
+
+Une installation créée **avant** l'ajout de HAProxy garde les anciennes adresses dans Keycloak. Dans la console, client
+`documents-web`, remplacer l'adresse de retour par `https://app.localhost:8443/login/oauth2/code/keycloak` et celle de
+déconnexion par `https://app.localhost:8443/`, ou repartir de zéro avec `./scripts/lab.sh down`.
 
 ## Ajouter une application cliente
 

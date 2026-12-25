@@ -39,6 +39,7 @@ const MESSAGES: Record<number, string> = {
   401: 'Votre session a expiré. Reconnectez-vous.',
   403: "Accès refusé : vos droits ne permettent pas cette action.",
   404: "Ce document n'existe pas ou ne vous est pas accessible.",
+  429: 'Trop de requêtes. Patientez quelques secondes avant de réessayer.',
   409: 'Le document a été modifié entre-temps. Actualisez la liste avant de recommencer.',
 }
 

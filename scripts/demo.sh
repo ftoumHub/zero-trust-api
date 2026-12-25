@@ -3,8 +3,8 @@
 set -euo pipefail
 cd "${CERTS_DIR:-$HOME/.zero-trust-api}"
 source .env
-API=https://localhost:8443
-TOKEN_URL=https://localhost:8543/realms/zero-trust/protocol/openid-connect/token
+API=https://api.localhost:8443
+TOKEN_URL=https://admin.localhost:9443/realms/zero-trust/protocol/openid-connect/token
 failures=0
 
 as() { local id=$1; shift; curl -sS --max-time 30 --cacert ca.crt --cert "$id.crt" --key "$id.key" "$@"; }
@@ -38,4 +38,13 @@ check 403 "bob ne peut pas créer au-dessus de son habilitation" documents-cli "
 check 401 "jeton d'alice volé, rejoué depuis reporting"        reporting     "$ALICE" "$API$LOCATION"
 check 403 "certificat valide mais application inconnue"        unknown       "$ALICE" "$API$LOCATION"
 check 204 "alice supprime son document"                        documents-cli "$ALICE" -X DELETE "$API$LOCATION"
+
+# Un conteneur compromis ne doit pas pouvoir envoyer de données vers Internet.
+NETWORK=${COMPOSE_PROJECT_NAME:-zero-trust-api}_app
+docker network inspect "$NETWORK" >/dev/null
+if docker run --rm --network "$NETWORK" postgres:18-alpine nc -z -w 3 1.1.1.1 443; then
+  echo "ECHEC le réseau app peut sortir vers Internet"; failures=$((failures + 1))
+else
+  echo "ok    ---  réseau app : sortie vers Internet bloquée"
+fi
 exit "$((failures > 0))"

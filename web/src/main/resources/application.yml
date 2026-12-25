@@ -1,13 +1,14 @@
 certs-dir: ${CERTS_DIR:${user.home}/.zero-trust-api}
-public-url: https://localhost:8444
-realm-public-url: https://localhost:8543/realms/zero-trust                      # vue par le navigateur
-realm-internal-url: ${IDP_INTERNAL_URL:https://localhost:8543}/realms/zero-trust # vue par ce serveur
+public-url: https://app.localhost:8443
+realm-public-url: https://auth.localhost:8443/realms/zero-trust                 # vue par le navigateur
+realm-internal-url: ${IDP_INTERNAL_URL:https://localhost:9443}/realms/zero-trust # vue par ce serveur
 
 server:
   address: ${SERVER_ADDRESS:127.0.0.1}
   port: 8444
   ssl:
     bundle: web
+    client-auth: need          # seul HAProxy, muni de son certificat, peut se connecter
     enabled-protocols: TLSv1.3
   servlet.session:
     timeout: 15m

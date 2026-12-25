@@ -21,16 +21,16 @@ if openssl x509 -in "$DIR/ca.crt" -noout -checkend 0 >/dev/null 2>&1 && ! openss
   echo "ATTENTION : l'autorité de certification expire dans moins de 30 jours, voir docs/MAINTENANCE.md" >&2
 fi
 # Certificats absents, ou expirant dans moins d'un jour : on les (re)génère.
-if ! openssl x509 -in "$DIR/documents-web.crt" -noout -checkend 86400 >/dev/null 2>&1; then
+if ! openssl x509 -in "$DIR/proxy.crt" -noout -checkend 86400 >/dev/null 2>&1; then
   ./scripts/dev-setup.sh
 fi
 "${compose[@]}" build api web
 # docker-compose 1.x plante (KeyError ContainerConfig) en recréant un conteneur dont l'image a changé.
 # On supprime donc les conteneurs avant de les relancer ; les données sont dans des volumes nommés.
 # Cela fait aussi prendre en compte les certificats renouvelés.
-"${compose[@]}" rm -sf api web postgres keycloak >/dev/null 2>&1
+"${compose[@]}" rm -sf proxy api web postgres keycloak >/dev/null 2>&1
 "${compose[@]}" up -d
-echo "Application : https://localhost:8444   Keycloak : https://localhost:8543"
+echo "Application : https://app.localhost:8443   Console Keycloak : https://admin.localhost:9443/admin"
 if [[ ${1:-all} == all ]]; then
   "${compose[@]}" build lab
   "${compose[@]}" run --rm lab

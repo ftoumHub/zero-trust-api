@@ -35,6 +35,7 @@
 {{diagram layers | De haut en bas : ce que font les utilisateurs, les services qu'ils utilisent, les applications qui les rendent, puis ce qui les héberge.}}
 <div class="table"><table>
 <tr><th>Composant</th><th>Rôle</th></tr>
+<tr><td><code>proxy</code></td><td>HAProxy, seule entrée : aiguille, filtre et limite le débit</td></tr>
 <tr><td><code>web</code></td><td>Sert l'application Vue et garde les jetons côté serveur</td></tr>
 <tr><td><code>api</code></td><td>Vérifie chaque requête et décide de chaque accès</td></tr>
 <tr><td><code>keycloak</code></td><td>Connecte les utilisateurs et émet les jetons</td></tr>
@@ -55,7 +56,7 @@ cd zero-trust-api
 <tr><td><code>bob</code></td><td><code>DEMO_PASSWORD</code></td><td>it</td><td>INTERNAL</td></tr>
 <tr><td><code>admin</code>, console Keycloak</td><td><code>KEYCLOAK_ADMIN_PASSWORD</code></td><td></td><td></td></tr>
 </table></div>
-<p class="check"><strong>À vérifier :</strong> <code>https://localhost:8444</code> affiche la page d'accueil. Le navigateur vous avertit que le certificat est inconnu : c'est normal, il vient d'une autorité locale créée pour vous.</p>
+<p class="check"><strong>À vérifier :</strong> <code>https://app.localhost:8443</code> affiche la page d'accueil. Les noms en <code>.localhost</code> désignent votre propre machine, sans rien configurer. Le navigateur vous avertit que le certificat est inconnu : c'est normal, il vient d'une autorité locale créée pour vous.</p>
 {{shot accueil | Page d'accueil. Sans session, aucune donnée n'est affichée.}}
 </section>
 
@@ -106,7 +107,7 @@ cd zero-trust-api
 <section id="infrastructure">
 <h2>Cloisonner l'infrastructure</h2>
 <p>Si un service tombe, il ne doit pas entraîner les autres. Le frontend n'a donc aucun chemin réseau vers la base.</p>
-{{diagram deployment | Seule l'API est reliée à la fois au réseau app et au réseau data. Les ports sont publiés sur la machine locale uniquement.}}
+{{diagram deployment | Seul le proxy a un pied à l'extérieur, et seule l'API touche à la fois aux réseaux app et data. Les ports sont publiés sur la machine locale uniquement.}}
 <aside id="dns">
 <h3>Comment les conteneurs se trouvent</h3>
 <p>Docker fournit un DNS aux réseaux créés par Compose, à l'adresse <code>127.0.0.11</code> de chaque conteneur. Le nom du service y devient un nom d'hôte : c'est pourquoi <code>web</code> peut appeler <code>https://api:8443</code>.</p>
@@ -117,7 +118,7 @@ cd zero-trust-api
 docker run --rm --network zero-trust-api_app postgres:18-alpine getent hosts postgres
 (aucune réponse)</code></pre>
 <p>L'adresse affichée chez vous peut différer. Le nom introuvable n'est pas la protection elle-même : même en connaissant l'adresse IP de la base, la connexion échoue, car les réseaux sont séparés.</p>
-<p><strong>Pourquoi Keycloak a deux adresses.</strong> Votre navigateur le joint par <code>localhost:8543</code>. Mais dans un conteneur, <code>localhost</code> désigne le conteneur lui-même : <code>web</code> et <code>api</code> passent donc par <code>keycloak:8543</code>. La configuration de <code>web</code> distingue les deux, la variable <code>IDP_INTERNAL_URL</code> étant fixée dans <code>compose.yml</code> :</p>
+<p><strong>Pourquoi Keycloak a deux adresses.</strong> Votre navigateur le joint par <code>auth.localhost:8443</code>, en passant par HAProxy. Mais tout nom en <code>.localhost</code> désigne la machine qui le demande, donc ici le conteneur lui-même : <code>web</code> et <code>api</code> passent donc par <code>keycloak:8543</code>. La configuration de <code>web</code> distingue les deux, la variable <code>IDP_INTERNAL_URL</code> étant fixée dans <code>compose.yml</code> :</p>
 {{code web/src/main/resources/application.yml | realm-public-url: | realm-internal-url:}}
 <p><strong>Et si le DNS mentait ?</strong> Une fausse réponse enverrait <code>web</code> vers une autre machine, mais celle-ci n'aurait pas de certificat valide au nom de <code>api</code> : la connexion serait refusée. Le DNS sert à trouver un service, jamais à lui faire confiance.</p>
 </aside>
@@ -126,6 +127,25 @@ docker run --rm --network zero-trust-api_app postgres:18-alpine getent hosts pos
 <p>Et cette identité ne peut manipuler que des lignes, pas le schéma :</p>
 {{code infra/grants.sql | grant connect | grant select}}
 <p>Les conteneurs <code>web</code> et <code>api</code> tournent sans privilège, sans shell et sur un système de fichiers en lecture seule.</p>
+<h3>Empêcher les données de sortir</h3>
+<p>Un attaquant qui prend le contrôle d'un conteneur cherche ensuite à envoyer les données ailleurs. Les réseaux <code>app</code> et <code>data</code> sont donc déclarés internes : aucun chemin vers Internet.</p>
+{{code compose.yml | # « internal » | # Effacés}}
+</section>
+
+<section id="entree">
+<h2>Placer une entrée unique</h2>
+<p>Trois services exposés, c'est trois surfaces d'attaque et aucun endroit où freiner un abus. HAProxy devient la seule porte. Il filtre et limite, mais ne décide d'aucun accès aux données : s'il se trompe, l'API vérifie encore tout.</p>
+<p>Le piège classique est de tout déchiffrer à l'entrée. Devant l'API, le certificat du client s'arrêterait au proxy, et avec lui la preuve d'identité et la liaison du jeton. Il faut donc deux traitements :</p>
+{{diagram entry | Les navigateurs n'ont pas de certificat : leur trafic peut être ouvert et filtré. Celui des clients à certificat traverse sans être ouvert.}}
+<p>L'aiguillage se fait sur le nom demandé, visible au début de la connexion TLS avant tout déchiffrement :</p>
+{{code infra/haproxy.cfg | acl api req.ssl_sni | use_backend to_browsers}}
+<p>Côté navigateurs, le nombre de requêtes est limité par adresse IP, plus sévèrement pour l'envoi d'un mot de passe :</p>
+{{code infra/haproxy.cfg | # Limites par adresse IP | deny_status 429 if auth}}
+<p>Le trafic est ensuite rechiffré. HAProxy vérifie le certificat de <code>web</code> et présente le sien : <code>web</code> refuse toute connexion sans certificat, si bien qu'on ne peut pas contourner les limites en l'appelant directement.</p>
+{{code infra/haproxy.cfg | server web web:8444 | server web web:8444}}
+{{shot limite-debit | Après une rafale de 150 requêtes, alice est freinée. L'accès revient seul en quelques secondes.}}
+<h3>L'administration à part</h3>
+<p>Par l'entrée publique, la console de Keycloak répond 404. Elle n'est accessible que par le port 9443, à réserver au réseau d'administration en production. Cette entrée sert aussi aux clients qui s'authentifient par certificat auprès de Keycloak.</p>
 </section>
 
 <section id="frontend">
@@ -140,12 +160,12 @@ docker run --rm --network zero-trust-api_app postgres:18-alpine getent hosts pos
 
 <section id="utiliser">
 <h2>Utiliser l'application</h2>
-<p>Ouvrez <code>https://localhost:8444</code>, cliquez sur <strong>Se connecter</strong> et entrez le compte d'alice. Le mot de passe est saisi chez Keycloak, jamais dans l'application.</p>
+<p>Ouvrez <code>https://app.localhost:8443</code>, cliquez sur <strong>Se connecter</strong> et entrez le compte d'alice. Le mot de passe est saisi chez Keycloak, jamais dans l'application.</p>
 {{shot nouveau-document | Alice crée un document confidentiel. Le propriétaire et le département viennent de son jeton, pas du formulaire.}}
 <p>Dans une fenêtre privée, connectez-vous maintenant avec bob. Le document n'apparaît pas. Essayez d'en créer un confidentiel :</p>
 {{shot bob-refus | L'interface laisse bob essayer, l'API refuse : son habilitation s'arrête au niveau interne.}}
 <h3>Ajouter carol</h3>
-<p>Dans la console <code>https://localhost:8543/admin</code>, royaume <strong>zero-trust</strong>, créez une utilisatrice du département d'alice, puis donnez-lui un mot de passe dans l'onglet <strong>Credentials</strong>.</p>
+<p>Dans la console <code>https://admin.localhost:9443/admin</code>, royaume <strong>zero-trust</strong>, créez une utilisatrice du département d'alice, puis donnez-lui un mot de passe dans l'onglet <strong>Credentials</strong>.</p>
 {{shot creer-carol | Les deux attributs encadrés déterminent ses droits. Seul un administrateur peut les modifier.}}
 {{shot carol-lecture | Carol lit le document d'alice, mais ne peut pas le modifier.}}
 </section>
@@ -161,9 +181,10 @@ ok    404  bob ne le voit pas
 ok    403  bob ne peut pas créer au-dessus de son habilitation
 ok    401  jeton d'alice volé, rejoué depuis reporting
 ok    403  certificat valide mais application inconnue
-ok    204  alice supprime son document</code></pre>
+ok    204  alice supprime son document
+ok    ---  réseau app : sortie vers Internet bloquée</code></pre>
 <p>La sixième ligne est la plus parlante : le jeton d'alice est authentique et encore valide, mais présenté par une autre application il ne vaut rien.</p>
-<p>Le parcours Playwright va plus loin depuis un vrai navigateur : requête forgée sans passer par l'interface, écriture sans jeton anti-CSRF, recherche de jetons dans la page, accès direct à la base.</p>
+<p>Le parcours Playwright va plus loin depuis un vrai navigateur : requête forgée sans passer par l'interface, écriture sans jeton anti-CSRF, recherche de jetons dans la page, accès direct à la base, contournement de HAProxy, essais de mots de passe en masse.</p>
 <pre tabindex="0"><code>./scripts/lab.sh</code></pre>
 <p>Retrouvez ensuite les refus dans l'audit :</p>
 <pre tabindex="0"><code>docker compose --env-file ~/.zero-trust-api/.env logs api | grep '"decision":"DENY"'</code></pre>

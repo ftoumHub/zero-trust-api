@@ -35,8 +35,8 @@ logging.structured.format.console: ecs
 
 zero-trust:
   token:
-    issuer: https://localhost:8543/realms/zero-trust
-    jwk-set-uri: ${IDP_INTERNAL_URL:https://localhost:8543}/realms/zero-trust/protocol/openid-connect/certs
+    issuer: https://auth.localhost:8443/realms/zero-trust
+    jwk-set-uri: ${IDP_INTERNAL_URL:https://localhost:9443}/realms/zero-trust/protocol/openid-connect/certs
     audience: documents-api
     max-lifetime: 5m
   # Liste blanche des applications appelantes. Un scope non accordé ici est refusé

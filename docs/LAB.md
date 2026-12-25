@@ -8,10 +8,13 @@ Il est produit par le parcours Playwright `lab/lab.spec.ts` : chaque capture vie
 
 ```mermaid
 flowchart LR
-  N[Navigateur<br>application Vue] -- "cookie HttpOnly" --> W[web :8444<br>BFF Spring]
-  N -- "connexion" --> K[keycloak :8543]
+  N[Navigateur<br>application Vue] -- "cookie HttpOnly" --> H[HAProxy :8443<br>filtre et limite]
+  C[Client à certificat] -- "mTLS" --> H
+  H -- "TLS rechiffré" --> W[web<br>BFF Spring]
+  H -- "connexion" --> K[keycloak]
+  H -- "relais sans déchiffrer" --> A
   W -- "mTLS, code + PKCE" --> K
-  W -- "mTLS + jeton lié" --> A[api :8443<br>Spring Boot]
+  W -- "mTLS + jeton lié" --> A[api<br>Spring Boot]
   A -- "clés publiques" --> K
   A -- "mTLS, sans mot de passe" --> P[(postgres)]
 ```
@@ -27,7 +30,7 @@ Prérequis : Docker avec Compose, OpenSSL et environ 4 Go de mémoire libre.
 ./scripts/lab.sh up
 ```
 
-Le script génère les certificats et les mots de passe dans `~/.zero-trust-api`, puis construit et démarre les quatre
+Le script génère les certificats et les mots de passe dans `~/.zero-trust-api`, puis construit et démarre les cinq
 services avec Docker Compose. Keycloak met une à deux minutes à être prêt. Pour afficher les mots de passe :
 
 ```bash
@@ -40,7 +43,7 @@ cat ~/.zero-trust-api/.env
 | `bob` | `DEMO_PASSWORD` | it | INTERNAL |
 | `admin` (console Keycloak) | `KEYCLOAK_ADMIN_PASSWORD` | | |
 
-Ouvrir <https://localhost:8444>. Le navigateur affiche un avertissement, car l'autorité de certification est locale :
+Ouvrir <https://app.localhost:8443>. Les noms en `.localhost` désignent votre machine, sans rien configurer. Le navigateur affiche un avertissement, car l'autorité de certification est locale :
 l'accepter pour ce lab, ici puis sur la page de Keycloak.
 
 ![Page d'accueil. Sans session, l'application n'affiche aucune donnée.](images/01-accueil.png)
@@ -52,7 +55,7 @@ l'accepter pour ce lab, ici puis sur la page de Keycloak.
 Tout est importé au démarrage depuis `infra/realm.json` : il n'y a rien à saisir dans cette partie. Elle montre les
 réglages à reproduire sur un autre serveur.
 
-Ouvrir <https://localhost:8543/admin>, se connecter avec `admin`, choisir le royaume **zero-trust** puis **Clients**.
+Ouvrir <https://admin.localhost:9443/admin>, se connecter avec `admin`, choisir le royaume **zero-trust** puis **Clients**.
 `documents-web` est l'application web ; `documents-cli` sert à `scripts/demo.sh`.
 
 ![Clients du royaume zero-trust.](images/02-keycloak-clients.png)
@@ -114,12 +117,12 @@ changement de mot de passe à la première connexion.
 
 ## 4. Utiliser l'application
 
-Sur <https://localhost:8444>, cliquer sur **Se connecter**. Le mot de passe est saisi chez Keycloak, jamais dans
+Sur <https://app.localhost:8443>, cliquer sur **Se connecter**. Le mot de passe est saisi chez Keycloak, jamais dans
 l'application.
 
-![Connexion d'alice. L'adresse est celle de Keycloak (port 8543).](images/10-connexion.png)
+![Connexion d'alice. L'adresse est celle de Keycloak (auth.localhost).](images/10-connexion.png)
 
-*Connexion d'alice. L'adresse est celle de Keycloak (port 8543).*
+*Connexion d'alice. L'adresse est celle de Keycloak (auth.localhost).*
 
 ### Créer un document
 
@@ -169,7 +172,10 @@ Le parcours exécute ces tentatives et échoue si l'une d'elles réussit.
 | Requête de suppression sans jeton anti-CSRF | 403 |
 | Appel sans session | 401 |
 | Recherche d'un jeton dans la page (cookies lisibles, stockage local) | rien, hormis le jeton anti-CSRF |
-| Appel direct de l'API sans certificat client | connexion TLS refusée |
+| Appel de l'API sans certificat client, par HAProxy ou directement | connexion TLS refusée |
+| Appel de `web` sans passer par HAProxy | connexion TLS refusée |
+| Console d'administration par l'entrée publique | 404 |
+| Douze envois de mot de passe à la suite | 429 à partir du onzième en une minute |
 | Recherche de la base depuis le réseau du frontend | hôte introuvable |
 
 Chaque décision est journalisée par l'API :
@@ -178,15 +184,23 @@ Chaque décision est journalisée par l'API :
 docker compose --env-file ~/.zero-trust-api/.env logs api | grep AUDIT
 ```
 
+### Limite de débit
+
+HAProxy accepte 100 requêtes par adresse IP en 10 secondes, puis répond 429. L'accès revient seul quand le débit baisse.
+
+![Après 150 requêtes simultanées, alice est freinée quelques secondes.](images/16-limite-debit.png)
+
+*Après 150 requêtes simultanées, alice est freinée quelques secondes.*
+
 ## 7. Retirer un droit
 
 Dans Keycloak, menu **Users**, ouvrir carol et abaisser son habilitation.
 
-![L'habilitation de carol passe à INTERNAL.](images/16-retirer-habilitation.png)
+![L'habilitation de carol passe à INTERNAL.](images/17-retirer-habilitation.png)
 
 *L'habilitation de carol passe à INTERNAL.*
 
-![Après reconnexion, carol n'a plus accès au document.](images/17-carol-sans-acces.png)
+![Après reconnexion, carol n'a plus accès au document.](images/18-carol-sans-acces.png)
 
 *Après reconnexion, carol n'a plus accès au document.*
 
@@ -197,13 +211,13 @@ en haut de page reste celle de la connexion.
 
 Alice ouvre son document, clique sur **Modifier** et le passe en « Interne ». Bob clique sur **Actualiser**.
 
-![Le document est devenu interne : bob peut maintenant le lire.](images/18-bob-lecture.png)
+![Le document est devenu interne : bob peut maintenant le lire.](images/19-bob-lecture.png)
 
 *Le document est devenu interne : bob peut maintenant le lire.*
 
 Alice supprime enfin son document. Une confirmation est demandée.
 
-![Confirmation avant suppression.](images/19-suppression.png)
+![Confirmation avant suppression.](images/20-suppression.png)
 
 *Confirmation avant suppression.*
 
@@ -222,7 +236,9 @@ Alice supprime enfin son document. Une confirmation est demandée.
 | `KeyError: 'ContainerConfig'` | Ancien `docker-compose` 1.x : passer par `./scripts/lab.sh up`, qui contourne le problème |
 | Page Keycloak injoignable juste après le démarrage | Keycloak n'a pas fini de démarrer, attendre une à deux minutes |
 | « La connexion a échoué » | Voir `docker compose --env-file ~/.zero-trust-api/.env logs web` |
-| Port déjà utilisé | Libérer 5433, 8443, 8444 ou 8543 |
+| Port déjà utilisé | Libérer 8443 ou 9443 |
+| « Trop de requêtes » | Limite de débit de HAProxy : attendre 10 secondes, ou une minute pour la connexion |
+| `app.localhost` introuvable | Navigateur qui ne gère pas `.localhost` : ajouter `127.0.0.1 app.localhost auth.localhost admin.localhost api.localhost` au fichier hosts |
 | Certificats renouvelés mais refusés | `./scripts/lab.sh up` recrée les conteneurs sans toucher aux données |
 
 Sauvegardes, certificats et mises à jour : voir [MAINTENANCE.md](MAINTENANCE.md).

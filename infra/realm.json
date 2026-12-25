@@ -96,7 +96,7 @@
       "directAccessGrantsEnabled": false,
       "fullScopeAllowed": false,
       "redirectUris": [
-        "https://localhost:8444/login/oauth2/code/keycloak"
+        "https://app.localhost:8443/login/oauth2/code/keycloak"
       ],
       "webOrigins": [],
       "attributes": {
@@ -105,7 +105,7 @@
         "x509.allow.regex.pattern.comparison": "false",
         "tls.client.certificate.bound.access.tokens": "true",
         "pkce.code.challenge.method": "S256",
-        "post.logout.redirect.uris": "https://localhost:8444/"
+        "post.logout.redirect.uris": "https://app.localhost:8443/"
       },
       "defaultClientScopes": [
         "documents:read"
