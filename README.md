@@ -83,3 +83,7 @@ Corps : `{"title": "...", "content": "...", "classification": "PUBLIC|INTERNAL|C
 - **Reverse proxy** : un proxy qui termine le TLS casse le mTLS. Le laisser passer (TLS passthrough) ou revoir ce point.
 - **Keycloak** : la base embarquée `dev-file` ne convient qu'au développement.
 - **Hors périmètre** : limitation de débit, chiffrement des données au repos, envoi de l'audit vers un SIEM.
+
+## Licence
+
+[MIT](LICENSE)
